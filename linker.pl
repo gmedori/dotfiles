@@ -30,8 +30,7 @@ my @fileList = (
     ["$HOME/gooseOS/Skills", "$HOME/.pi/agent/skills"],
 	# ["$directory/zed/settings.json", "$HOME/.config/zed/settings.json"],
 	# ["$directory/zed/keymap.json", "$HOME/.config/zed/keymap.json"],
-	["$directory/ghostty", "$HOME/.config/ghostty"],
-	["$directory/zellij", "$HOME/.config/zellij"]
+	["$directory/ghostty", "$HOME/.config/ghostty"]
 );
 
 

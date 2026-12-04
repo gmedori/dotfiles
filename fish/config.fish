@@ -57,7 +57,6 @@ __generate_config_edit_function essh    '~/.ssh/config'
 __generate_config_edit_function estar   '~/.config/starship.toml'
 __generate_config_edit_function eghost  '~/.config/ghostty/config'
 __generate_config_edit_function ework   '~/dotfiles/work_specific'
-__generate_config_edit_function ezellij '~/.config/zellij/config.kdl'
 
 abbr rld     'source ~/.config/fish/config.fish'
 
@@ -87,16 +86,11 @@ alias show-path 'string join \n ">>> fish_user_paths" "" $fish_user_paths "" ">>
 #FZF
 alias fzf 'fzf --height=15 --reverse -m --bind ctrl-a:toggle-all'
 
-#Tmux/Zellij
+#Tmux
 abbr tml  'tmux list-session'
 abbr tma  'tmux attach -t'
 abbr tmn  'tmux new -s'
 abbr tmnp 'tmux new -s (basename (pwd))'
-abbr z    'zellij -l welcome'
-abbr zls  'zellij ls'
-abbr za   'zellij attach'
-abbr zn   'zellij --session'
-abbr znp  'zellij --session (basename (pwd))'
 
 #Git
 abbr gs   'git status -s'

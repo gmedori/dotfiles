@@ -16,7 +16,6 @@ Main areas:
 - `nvim/`: Neovim config using Lua and lazy.nvim.
 - `tmux/`: tmux config plus plugin files.
 - `ghostty/`, `iterm/`: terminal config, themes, and color profiles.
-- `zellij/`: Zellij config and themes.
 - `zed/`, `xcode/`, `keyboards/`, `whitefox/`: editor, IDE, and keyboard config.
 - `Brewfile`: Homebrew dependencies for a new machine.
 - `mise.toml`: the setup tasks, run with `mise run <task>`. `setup` runs the
@@ -79,7 +78,6 @@ Use the narrowest relevant checks after changes:
 - Neovim Lua syntax:
   `NVIM_LOG_FILE=/tmp/nvim-dotfiles.log nvim --headless --clean '+lua for _, f in ipairs(vim.fn.glob("nvim/**/*.lua", false, true)) do local chunk, err = loadfile(f); if not chunk then error(err) end end' +quit`
 - Ghostty config: `ghostty +validate-config --config-file=ghostty/config`
-- Zellij config: `zellij --config zellij/config.kdl setup --check`
 - mise tasks: `mise tasks validate` and `mise run --dry-run setup`
 - Swift tools: `mise -C scripts exec -- swift build --package-path Scripts`
   and `mise -C scripts exec -- swift test --package-path Scripts`, which use
