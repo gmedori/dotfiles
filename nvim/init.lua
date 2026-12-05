@@ -33,4 +33,5 @@ require("lazy").setup({
 	require 'plugins.which-key',
 	require 'plugins.gitsigns',
 	require 'plugins.autopairs',
+	require 'plugins.plan-review',
 })
