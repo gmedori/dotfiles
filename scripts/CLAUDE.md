@@ -15,15 +15,17 @@ is organized as two sibling SwiftPM packages:
   `GitHubCLI` for `gh`.
 
 `Scripts` currently builds `iosd`, `chapter-splitter`, `github-permalink`,
-`notify`, `pr-watch`, `tp`, `ths`, `is-work-mac`, and `pr-draft`. `ths`
-publishes The Honking Smith blog posts from the Obsidian vault to the website
-repo. Its post states are documented on `PostState`. `is-work-mac` tells the
-work Mac from personal Macs by MDM enrollment, and
+`notify`, `pr-watch`, `tp`, `ths`, `is-work-mac`, `pr-draft`, and `table`.
+`ths` publishes The Honking Smith blog posts from the Obsidian vault to the
+website repo. Its post states are documented on `PostState`. `is-work-mac`
+tells the work Mac from personal Macs by MDM enrollment, and
 `$HOME/dotfiles/agent-github/activate.sh` relies on its exit codes, so keep them
 as documented in its help. `pr-draft` opens a pull request from a PR draft in
 the vault, uploading its images and videos with `gh pr create --attach`. The
 vault's submit-pr skill reads the JSON it prints, as its help says, so keep
-the two in step.
+the two in step. `table` draws tab-separated rows from standard input with
+box-drawing characters, and the vault's commit skill uses it to show each
+commit's files.
 
 There is no root `Package.swift`. Run SwiftPM commands against the relevant
 package directory.
@@ -42,7 +44,8 @@ package directory.
 - Tests use Swift Testing syntax. `tpTests` and `thsTests` cover parts of `tp`
   and `ths`, `is-work-macTests` covers the parsing in `is-work-mac`,
   `pr-draftTests` covers `pr-draft` against a throwaway vault and a stand-in
-  `gh`, and `CommandKitTests` covers `GitHubCLI`. Run them with
+  `gh`, `tableTests` covers how `table` reads and draws rows, and
+  `CommandKitTests` covers `GitHubCLI`. Run them with
   `mise exec -- swift test --package-path Scripts`. `EscapeTests` covers
   `Escape`'s colored text and loading loops, and runs with
   `mise exec -- swift test --package-path Escape`.
