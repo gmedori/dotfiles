@@ -269,6 +269,18 @@ struct `Tab-separated input` {
 	}
 }
 
+struct `Skill instructions` {
+	@Test
+	func `show the table their example draws`() {
+		let table = Table(
+			lines: Table.lines(fromTabSeparated: "Name\tCount\nREADME.md\t12\nSources/main.swift\t3\n"),
+			alignments: [.left, .right],
+			hasHeader: true,
+		)
+		#expect(TableCommand.skillInstructions.contains(table.render()))
+	}
+}
+
 struct `Alignment list` {
 	@Test
 	func `reads comma-separated alignments`() throws {
