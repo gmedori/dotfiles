@@ -22,6 +22,7 @@ let package = Package(
 		.executable(name: "ths", targets: ["ths"]),
 		.executable(name: "is-work-mac", targets: ["is-work-mac"]),
 		.executable(name: "pr-draft", targets: ["pr-draft"]),
+		.executable(name: "table", targets: ["table"]),
 	],
 	dependencies: [
 		.package(url: "https://github.com/apple/swift-argument-parser", from: "1.3.0"),
@@ -112,6 +113,13 @@ let package = Package(
 			],
 			swiftSettings: swiftSettings,
 		),
+		.executableTarget(
+			name: "table",
+			dependencies: [
+				.product(name: "ArgumentParser", package: "swift-argument-parser")
+			],
+			swiftSettings: swiftSettings,
+		),
 		.testTarget(
 			name: "tpTests",
 			dependencies: ["tp"],
@@ -130,6 +138,11 @@ let package = Package(
 		.testTarget(
 			name: "pr-draftTests",
 			dependencies: ["pr-draft", "CommandKit"],
+			swiftSettings: swiftSettings,
+		),
+		.testTarget(
+			name: "tableTests",
+			dependencies: ["table"],
 			swiftSettings: swiftSettings,
 		),
 		.testTarget(
