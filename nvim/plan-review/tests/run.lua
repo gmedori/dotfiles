@@ -145,6 +145,12 @@ test('placement goes after comments that already follow the block', function()
 	equal({ comments.placement(buf, 0) }, { 7, '' })
 end)
 
+test('placement puts a comment on a nested item before a paragraph of its parent', function()
+	local buf = scratch { '4. Step', '   - First', '   - Second', '', '   Parent paragraph.', '5. Next' }
+	equal({ comments.placement(buf, 2) }, { 3, '     ' })
+	equal({ comments.placement(buf, 4) }, { 5, '   ' })
+end)
+
 test('placement keeps a comment on a quote inside a list item in the item', function()
 	local buf = scratch { '- Item', '  > Quoted', '  > more', '- Next' }
 	equal({ comments.placement(buf, 1) }, { 3, '  ' })

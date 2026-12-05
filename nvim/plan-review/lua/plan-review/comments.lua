@@ -120,10 +120,15 @@ function M.quote(text)
 end
 
 --- Returns the 0-based row of a node's last nonblank line. Tree-sitter ends most Markdown
---- blocks at column 0 of the row after them, and list items can include trailing blank lines.
+--- blocks on the row after them, at column 0 or, when a less indented block follows a nested
+--- list item, inside that block's indent. A node that ends before any text on its end row
+--- doesn't hold that row. List items can also include trailing blank lines.
 local function last_row(node, lines)
 	local start_row, _, end_row, end_col = node:range()
-	local last = end_col == 0 and end_row - 1 or end_row
+	local last = end_row
+	if end_row > start_row and is_blank((lines[end_row + 1] or ''):sub(1, end_col)) then
+		last = end_row - 1
+	end
 	while last > start_row and is_blank(lines[last + 1]) do
 		last = last - 1
 	end
