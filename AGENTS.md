@@ -77,6 +77,7 @@ Use the narrowest relevant checks after changes:
 - Fish syntax: `fish --no-execute path/to/file.fish`
 - Neovim Lua syntax:
   `NVIM_LOG_FILE=/tmp/nvim-dotfiles.log nvim --headless --clean '+lua for _, f in ipairs(vim.fn.glob("nvim/**/*.lua", false, true)) do local chunk, err = loadfile(f); if not chunk then error(err) end end' +quit`
+- Neovim's plan-review plugin: `nvim --headless --clean -l nvim/plan-review/tests/run.lua`
 - Ghostty config: `ghostty +validate-config --config-file=ghostty/config`
 - mise tasks: `mise tasks validate` and `mise run --dry-run setup`
 - Swift tools: `mise -C scripts exec -- swift build --package-path Scripts`
