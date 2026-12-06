@@ -3,48 +3,87 @@ import Subprocess
 
 /// How to split one long title into episodes at its chapters, with mkvmerge.
 public struct EpisodeSplit: Hashable, Sendable {
-	/// The chapter the first episode starts at, counted from 1.
-	public var firstChapter: UInt
+	/// The chapters in each episode, in order, counted from 1. The episodes don't overlap.
+	public var episodes: [ClosedRange<UInt>]
 
-	/// The number of chapters in each episode.
-	public var chaptersPerEpisode: UInt
-
-	/// The number of episodes to make.
-	public var episodeCount: UInt
+	/// The number of chapters in the title, or `nil` when the count isn't known. mkvmerge splits off the chapters
+	/// after the last episode only when the count is known, and leaves those chapters at the end of the last
+	/// episode's file otherwise.
+	public var chapterCount: UInt? = nil
 
 	/// The chapter each episode starts at, in order.
 	public var startingChapters: [UInt] {
-		(0 ..< episodeCount).map { firstChapter + $0 * chaptersPerEpisode }
+		episodes.map(\.lowerBound)
 	}
 
-	/// The chapters each episode starts at, as comma-separated values ready for mkvmerge's `--split chapters:`.
+	/// The chapters mkvmerge splits the title at, in order: where each episode starts, and where each run of
+	/// chapters outside the episodes starts.
+	public var splitChapters: [UInt] {
+		var chapters: [UInt] = []
+		for (index, episode) in episodes.enumerated() {
+			chapters.append(episode.lowerBound)
+			let nextChapter = episode.upperBound + 1
+			if index + 1 < episodes.count {
+				if nextChapter < episodes[index + 1].lowerBound {
+					chapters.append(nextChapter)
+				}
+			} else if let chapterCount, nextChapter <= chapterCount {
+				chapters.append(nextChapter)
+			}
+		}
+		return chapters
+	}
+
+	/// The chapters mkvmerge splits the title at, as comma-separated values ready for mkvmerge's `--split chapters:`.
 	public var chapterList: String {
-		startingChapters.map(String.init(_:)).joined(separator: ",")
+		splitChapters.map(String.init(_:)).joined(separator: ",")
 	}
 
-	/// The name of the file `split(fileAtPath:)` makes from the chapters before `firstChapter`, which isn't an
-	/// episode, or `nil` when the first episode starts at chapter 1.
-	public var leadingFileName: String? {
-		firstChapter > 1 ? Self.intermediateFileName(1) : nil
+	/// The names of the files `split(fileAtPath:)` makes from chapters outside the episodes, like the chapters
+	/// before the first episode or after the last.
+	public var nonEpisodeFileNames: [String] {
+		let episodeStarts = Set(startingChapters)
+		return fileStartingChapters.enumerated().compactMap { index, chapter in
+			episodeStarts.contains(chapter) ? nil : Self.intermediateFileName(UInt(index + 1))
+		}
+	}
+
+	/// The chapter each of mkvmerge's files starts at, in the order mkvmerge numbers the files. mkvmerge makes a file
+	/// from the chapters before the first split chapter when there are any.
+	private var fileStartingChapters: [UInt] {
+		guard let first = splitChapters.first, first > 1 else { return splitChapters }
+
+		return [1] + splitChapters
+	}
+
+	/// Creates a split into `episodes`, each a run of chapters, in a title with `chapterCount` chapters.
+	public init(episodes: [ClosedRange<UInt>], chapterCount: UInt? = nil) {
+		self.episodes = episodes
+		self.chapterCount = chapterCount
 	}
 
 	/// Creates a split of `episodeCount` episodes, each `chaptersPerEpisode` chapters long, starting at
-	/// `firstChapter`.
-	public init(firstChapter: UInt, chaptersPerEpisode: UInt, episodeCount: UInt) {
-		self.firstChapter = firstChapter
-		self.chaptersPerEpisode = chaptersPerEpisode
-		self.episodeCount = episodeCount
+	/// `firstChapter`, in a title with `chapterCount` chapters. `chaptersPerEpisode` has to be at least 1.
+	public init(firstChapter: UInt, chaptersPerEpisode: UInt, episodeCount: UInt, chapterCount: UInt? = nil) {
+		precondition(chaptersPerEpisode > 0, "An episode needs at least one chapter.")
+		let episodes = (0 ..< episodeCount).map { index in
+			let first = firstChapter + index * chaptersPerEpisode
+			return first ... first + chaptersPerEpisode - 1
+		}
+		self.init(episodes: episodes, chapterCount: chapterCount)
 	}
 
 	/// The files `split(fileAtPath:)` makes for the episodes, in order, each with its episode's name. The first
 	/// holds episode `firstEpisodeNumber`, and `format` names each one. mkvmerge numbers the files from the start
-	/// of the title, so they come after the file named `leadingFileName` when there is one.
+	/// of the title, so a file from chapters outside the episodes takes a number too.
 	public func episodeFiles(startingAt firstEpisodeNumber: UInt, namedBy format: EpisodeNameFormat) -> [EpisodeFile] {
-		let leadingFileCount: UInt = leadingFileName == nil ? 0 : 1
-		return (0 ..< episodeCount).map { index in
-			EpisodeFile(
-				intermediateName: Self.intermediateFileName(leadingFileCount + index + 1),
-				episodeName: format.name(forEpisode: firstEpisodeNumber + index),
+		let fileStarts = fileStartingChapters
+		return episodes.enumerated().compactMap { index, episode in
+			guard let fileIndex = fileStarts.firstIndex(of: episode.lowerBound) else { return nil }
+
+			return EpisodeFile(
+				intermediateName: Self.intermediateFileName(UInt(fileIndex + 1)),
+				episodeName: format.name(forEpisode: firstEpisodeNumber + UInt(index)),
 			)
 		}
 	}

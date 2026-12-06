@@ -53,13 +53,46 @@ struct `Episode split` {
 		]
 		let got = split.episodeFiles(startingAt: 1, namedBy: EpisodeNameFormat("Pokemon S04E%n.mkv"))
 		expectNoDifference(got, expected)
-		#expect(split.leadingFileName == "output-001.mkv")
+		#expect(split.nonEpisodeFileNames == ["output-001.mkv"])
 	}
 
 	@Test
 	func `makes no file before the first episode when it starts at chapter 1`() {
 		let split = EpisodeSplit(firstChapter: 1, chaptersPerEpisode: 4, episodeCount: 2)
-		#expect(split.leadingFileName == nil)
+		#expect(split.nonEpisodeFileNames.isEmpty)
+	}
+
+	@Test
+	func `splits off the chapters after the last episode when the title's chapter count is known`() {
+		let split = EpisodeSplit(firstChapter: 1, chaptersPerEpisode: 4, episodeCount: 7, chapterCount: 30)
+		expectNoDifference(split.splitChapters, [1, 5, 9, 13, 17, 21, 25, 29])
+		expectNoDifference(split.nonEpisodeFileNames, ["output-008.mkv"])
+	}
+
+	@Test
+	func `leaves the chapters after the last episode in its file when the title's chapter count isn't known`() {
+		let split = EpisodeSplit(firstChapter: 1, chaptersPerEpisode: 4, episodeCount: 7)
+		expectNoDifference(split.splitChapters, [1, 5, 9, 13, 17, 21, 25])
+		#expect(split.nonEpisodeFileNames.isEmpty)
+	}
+
+	@Test
+	func `splits off nothing after a last episode that ends with the title`() {
+		let split = EpisodeSplit(episodes: [1 ... 4, 5 ... 8], chapterCount: 8)
+		expectNoDifference(split.splitChapters, [1, 5])
+	}
+
+	@Test
+	func `splits off the chapters between episodes`() {
+		let split = EpisodeSplit(episodes: [1 ... 4, 6 ... 9], chapterCount: 9)
+		expectNoDifference(split.splitChapters, [1, 5, 6])
+		let expected = [
+			EpisodeSplit.EpisodeFile(intermediateName: "output-001.mkv", episodeName: "Pokemon S04E01.mkv"),
+			EpisodeSplit.EpisodeFile(intermediateName: "output-003.mkv", episodeName: "Pokemon S04E02.mkv"),
+		]
+		let got = split.episodeFiles(startingAt: 1, namedBy: EpisodeNameFormat("Pokemon S04E%n.mkv"))
+		expectNoDifference(got, expected)
+		expectNoDifference(split.nonEpisodeFileNames, ["output-002.mkv"])
 	}
 
 	@Test
