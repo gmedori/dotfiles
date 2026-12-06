@@ -31,7 +31,7 @@ struct MovieRipper: Sendable {
 			try await rippedFiles.append(rip(file, into: staging))
 		}
 
-		try FileManager.default.createDirectory(at: plan.folder, withIntermediateDirectories: false)
+		try FileManager.default.createDirectory(at: plan.folder, withIntermediateDirectories: true)
 		for (file, rippedFile) in zip(plan.files, rippedFiles) {
 			let destination = plan.folder.appending(path: file.fileName, directoryHint: .notDirectory)
 			try FileManager.default.moveItem(at: rippedFile, to: destination)

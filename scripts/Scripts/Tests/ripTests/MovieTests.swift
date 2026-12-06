@@ -162,6 +162,24 @@ struct `Movie ripper` {
 	}
 
 	@Test
+	func `files the movie beside what its folder already holds`() async throws {
+		let folder = library.library.moviesFolder.appending(path: "Trolls (2016)")
+		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+		try "".write(to: folder.appending(path: "Trolls Holiday-short.mkv"), atomically: true, encoding: .utf8)
+
+		try await ripper.rip(movie: "Trolls (2016)", featureNumber: nil, extras: [])
+
+		let expected = [
+			"Inbox",
+			"Movies",
+			"Movies/Trolls (2016)",
+			"Movies/Trolls (2016)/Trolls (2016).mkv",
+			"Movies/Trolls (2016)/Trolls Holiday-short.mkv",
+		]
+		try expectNoDifference(library.contents(), expected)
+	}
+
+	@Test
 	func `rips nothing when the library already has the movie`() async throws {
 		let folder = library.library.moviesFolder.appending(path: "Trolls (2016)")
 		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
