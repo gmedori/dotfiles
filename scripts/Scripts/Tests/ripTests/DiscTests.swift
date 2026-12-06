@@ -1,0 +1,121 @@
+import Testing
+@testable import rip
+
+struct `Robot line` {
+	@Test
+	func `reads the kind and the values after it`() throws {
+		let line = try #require(RobotLine(#"TINFO:0,9,0,"1:59:48""#))
+		#expect(line.kind == "TINFO")
+		#expect(line.fields == ["0", "9", "0", "1:59:48"])
+	}
+
+	@Test
+	func `keeps commas inside quotes`() throws {
+		let line = try #require(RobotLine(#"CINFO:2,0,"Pikachu, I Choose You""#))
+		#expect(line.fields == ["2", "0", "Pikachu, I Choose You"])
+	}
+
+	@Test
+	func `keeps a quote escaped with a backslash`() throws {
+		let line = try #require(RobotLine(#"MSG:5010,0,0,"Failed to open \"Hoth\"","%1""#))
+		#expect(line.fields == ["5010", "0", "0", #"Failed to open "Hoth""#, "%1"])
+	}
+
+	@Test
+	func `reads nothing from a line without a kind`() {
+		#expect(RobotLine("This application version is too old") == nil)
+	}
+}
+
+struct `Disc from robot output` {
+	@Test
+	func `reads the disc's name and each title`() throws {
+		let disc = try Disc(robotOutput: Self.movieDisc)
+		let expected = Disc(
+			name: "Star Wars",
+			titles: [
+				Disc.Title(
+					number: 0,
+					duration: .seconds(2 * 3600 + 1 * 60 + 15),
+					size: 32_212_254_720,
+					chapterCount: 28,
+					sourceFileName: "00800.mpls",
+				),
+				Disc.Title(
+					number: 1,
+					duration: .seconds(4 * 60 + 12),
+					size: 912_261_120,
+					chapterCount: 0,
+					sourceFileName: "00051.m2ts",
+				),
+			],
+		)
+		#expect(disc == expected)
+	}
+
+	@Test
+	func `picks the longest title`() throws {
+		let disc = try Disc(robotOutput: Self.movieDisc)
+		#expect(disc.longestTitle?.number == 0)
+	}
+
+	@Test
+	func `falls back to the volume name when the disc has no name`() throws {
+		let disc = try Disc(robotOutput: #"CINFO:32,0,"POKEMON_S4_D1""#)
+		#expect(disc.name == "POKEMON_S4_D1")
+		#expect(disc.titles.isEmpty)
+	}
+
+	@Test
+	func `fails when a title has no duration`() {
+		let output = """
+			TCOUNT:1
+			TINFO:0,11,0,"912261120"
+			"""
+		#expect(throws: (any Error).self) {
+			try Disc(robotOutput: output)
+		}
+	}
+
+	@Test
+	func `fails when a duration isn't hours, minutes, and seconds`() {
+		let output = """
+			TINFO:0,9,0,"4:12"
+			TINFO:0,11,0,"912261120"
+			"""
+		#expect(throws: (any Error).self) {
+			try Disc(robotOutput: output)
+		}
+	}
+}
+
+// MARK: - Static Members
+
+extension `Disc from robot output` {
+	/// What `makemkvcon -r info` prints for a Blu-ray with a feature and one extra, written from MakeMKV's
+	/// documented format.
+	static let movieDisc = """
+		MSG:1005,0,1,"MakeMKV v1.18.1 darwin(arm64-release) started","%1 started","MakeMKV v1.18.1 darwin(arm64-release)"
+		DRV:0,2,999,12,"BD-RE PLDS DH-12E3S","Star Wars","/dev/rdisk4"
+		TCOUNT:2
+		CINFO:1,6209,"Blu-ray disc"
+		CINFO:2,0,"Star Wars"
+		CINFO:32,0,"STAR_WARS"
+		TINFO:0,2,0,"Star Wars"
+		TINFO:0,8,0,"28"
+		TINFO:0,9,0,"2:01:15"
+		TINFO:0,10,0,"30.0 GB"
+		TINFO:0,11,0,"32212254720"
+		TINFO:0,16,0,"00800.mpls"
+		TINFO:0,27,0,"Star_Wars_t00.mkv"
+		SINFO:0,0,1,6201,"Video"
+		SINFO:0,0,5,0,"V_MPEG4/ISO/AVC"
+		TINFO:1,2,0,"Star Wars"
+		TINFO:1,9,0,"0:04:12"
+		TINFO:1,10,0,"870.0 MB"
+		TINFO:1,11,0,"912261120"
+		TINFO:1,16,0,"00051.m2ts"
+		TINFO:1,27,0,"Star_Wars_t01.mkv"
+		MSG:5011,0,0,"Operation successfully completed","Operation successfully completed"
+		"""
+}

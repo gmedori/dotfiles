@@ -17,9 +17,9 @@ is organized as two sibling SwiftPM packages:
   `chapter-splitter`.
 
 `Scripts` currently builds `iosd`, `chapter-splitter`, `github-permalink`,
-`notify`, `pr-watch`, `tp`, `ths`, `is-work-mac`, `pr-draft`, and `table`.
-`ths` publishes The Honking Smith blog posts from the Obsidian vault to the
-website repo. Its post states are documented on `PostState`. `is-work-mac`
+`notify`, `pr-watch`, `tp`, `ths`, `is-work-mac`, `pr-draft`, `table`, and
+`rip`. `ths` publishes The Honking Smith blog posts from the Obsidian vault to
+the website repo. Its post states are documented on `PostState`. `is-work-mac`
 tells the work Mac from personal Macs by MDM enrollment, and
 `$HOME/dotfiles/agent-github/activate.sh` relies on its exit codes, so keep them
 as documented in its help. `pr-draft` opens a pull request from a PR draft in
@@ -27,7 +27,8 @@ the vault, uploading its images and videos with `gh pr create --attach`. The
 vault's submit-pr skill reads the JSON it prints, as its help says, so keep
 the two in step. `table` draws tab-separated rows from standard input with
 box-drawing characters, and the vault's commit skill uses it to show each
-commit's files.
+commit's files. `rip` lists the titles on the disc in lucario's drive, with
+the `makemkvcon` inside MakeMKV's app.
 
 There is no root `Package.swift`. Run SwiftPM commands against the relevant
 package directory.
@@ -48,10 +49,11 @@ package directory.
   `pr-draftTests` covers `pr-draft` against a throwaway vault and a stand-in
   `gh`, `tableTests` covers how `table` reads and draws rows,
   `ChapterSplittingTests` covers the chapters a split starts episodes at and
-  the names it gives them, and `CommandKitTests` covers `GitHubCLI`. Run them
-  with `mise exec -- swift test --package-path Scripts`. `EscapeTests` covers
-  `Escape`'s colored text and loading loops, and runs with
-  `mise exec -- swift test --package-path Escape`.
+  the names it gives them, `ripTests` covers how `rip` reads `makemkvcon`'s
+  output, against a stand-in `makemkvcon`, and `CommandKitTests` covers
+  `GitHubCLI`. Run them with `mise exec -- swift test --package-path Scripts`.
+  `EscapeTests` covers `Escape`'s colored text and loading loops, and runs
+  with `mise exec -- swift test --package-path Escape`.
 - Style: the Swift style guide, enforced by SwiftFormat and SwiftLint as
   described under Formatting and Linting.
 
