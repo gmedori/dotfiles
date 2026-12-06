@@ -20,11 +20,10 @@ struct Info: AsyncParsableCommand {
 	func run() async throws {
 		let disc = try await MakeMKV().readDiscShowingProgress()
 		guard !disc.titles.isEmpty else {
-			print("MakeMKV found no titles on \(disc.name) that are long enough to rip.")
+			print("⚠️ MakeMKV found no titles on the disc that are long enough to rip.".colorized(foreground: .yellow))
 			throw ExitCode.failure
 		}
 
-		print(disc.name.colorized(foreground: .cyan))
 		print(Self.titleTable(for: disc))
 	}
 }
@@ -46,7 +45,7 @@ extension Info {
 					title.size.formatted(.byteCount(style: .file)),
 					String(title.chapterCount),
 					title.sourceFileName ?? "",
-					title == longest ? "longest" : "",
+					title == longest ? "longest".colorized(foreground: .green) : "",
 				]
 			}
 		let widths = rows[0].indices.map { column in

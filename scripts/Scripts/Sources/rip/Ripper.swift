@@ -76,10 +76,10 @@ struct Ripper: Sendable {
 			guard status != shownStatus else { return }
 
 			shownStatus = status
-			Self.showProgress("Ripping \(description)", status: status)
+			Self.showProgress("⏳ Ripping \(description)", status: status)
 		}
 		Terminal.clearLine()
-		print("Ripping \(description)  ✅")
+		print("✅ Ripped \(description)".colorized(foreground: .green))
 		return rippedFile
 	}
 
@@ -90,14 +90,16 @@ struct Ripper: Sendable {
 		for (file, destination) in zip(files, destinations) {
 			try FileManager.default.moveItem(at: file, to: destination)
 		}
-		print("Filed \(files.count) \(files.count == 1 ? "file" : "files") in \(folder.path(percentEncoded: false))")
+		let count = "\(files.count) \(files.count == 1 ? "file" : "files")"
+		print("📁 Filed \(count) in \(folder.path(percentEncoded: false), foreground: .cyan)")
 	}
 
 	/// Deletes the staging folder once every file has moved out of it. A folder that still has files in it stays.
 	func removeStagingFolder(_ folder: URL) throws {
 		let contents = try FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))
 		guard contents.isEmpty else {
-			print("Left \(folder.path(percentEncoded: false)) in place, since other files are still in it.")
+			let message = "⚠️ Left \(folder.path(percentEncoded: false)) in place, since other files are still in it."
+			print(message.colorized(foreground: .yellow))
 			return
 		}
 
@@ -116,10 +118,10 @@ extension Ripper {
 		"\(Int(fraction * percentScale))%"
 	}
 
-	/// Replaces the current line with `label`, followed by `status`, to show how far along a step is.
+	/// Replaces the current line with `label`, followed by `status` in yellow, to show how far along a step is.
 	static func showProgress(_ label: String, status: String) {
 		Terminal.clearLine()
-		Terminal.echo("\(label)  \(status)")
+		Terminal.echo("\(label)  \(status, foreground: .yellow)")
 		fflush(stdout)
 	}
 

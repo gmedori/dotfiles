@@ -50,7 +50,7 @@ extension Ripper {
 
 		let split = plan.split
 		let chapters = "\(split.chaptersPerEpisode) chapters, from chapter \(split.firstChapter)"
-		print("Splitting title \(plan.title.number) into \(episodeCount) of \(chapters)")
+		print("✂️ Splitting title \(plan.title.number) into \(episodeCount) of \(chapters)")
 		var writingFileNumber: UInt = 1
 		try await mkvMerge.split(rippedFile, at: split, in: staging) { progress in
 			if progress.fileNumber != writingFileNumber {
@@ -60,7 +60,7 @@ extension Ripper {
 			}
 			let fileDescription = plan.episodeFile(numbered: progress.fileNumber)?.episodeName
 				?? "The chapters before chapter \(split.firstChapter)"
-			Self.showProgress("  \(fileDescription)", status: "\(Self.percentage(progress.fraction)) of the split")
+			Self.showProgress("  ⏳ \(fileDescription)", status: "\(Self.percentage(progress.fraction)) of the split")
 		}
 		Self.showWrittenEpisode(plan.episodeFile(numbered: writingFileNumber))
 		let splitFiles = plan.episodeFiles.map { file in
@@ -92,7 +92,7 @@ extension Ripper {
 	private static func showWrittenEpisode(_ episodeFile: EpisodeSplit.EpisodeFile?) {
 		Terminal.clearLine()
 		if let episodeFile {
-			print("  \(episodeFile.episodeName)  ✅")
+			print("  ✅ \(episodeFile.episodeName)".colorized(foreground: .green))
 		}
 	}
 }
