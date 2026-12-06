@@ -24,6 +24,8 @@ extension Disc {
 		var size: Int64
 		/// The number of chapters in the title.
 		var chapterCount: Int
+		/// The name of the file MakeMKV rips the title to, like `Trolls_t01.mkv`.
+		var outputFileName: String
 		/// The file on the disc the title comes from, like `00800.mpls` on a Blu-ray.
 		var sourceFileName: String? = nil
 	}

@@ -56,6 +56,8 @@ extension Disc {
 		static let diskSizeBytes = 11
 		/// The file on the disc a title comes from.
 		static let sourceFileName = 16
+		/// The name of the file MakeMKV rips a title to.
+		static let outputFileName = 27
 		/// The name of the disc's volume.
 		static let volumeName = 32
 	}
@@ -80,12 +82,16 @@ extension Disc.Title {
 		guard let size = attributes[Disc.Attribute.diskSizeBytes].flatMap({ Int64($0) }) else {
 			throw RuntimeError("MakeMKV didn't report the size of title \(number).")
 		}
+		guard let outputFileName = attributes[Disc.Attribute.outputFileName] else {
+			throw RuntimeError("MakeMKV didn't report the file it would rip title \(number) to.")
+		}
 
 		self.number = number
 		self.duration = duration
 		self.size = size
 		// MakeMKV leaves out the chapter count of a title with no chapters.
 		self.chapterCount = attributes[Disc.Attribute.chapterCount].flatMap { Int($0) } ?? 0
+		self.outputFileName = outputFileName
 		self.sourceFileName = attributes[Disc.Attribute.sourceFileName]
 	}
 

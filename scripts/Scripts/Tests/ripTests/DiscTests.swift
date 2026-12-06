@@ -39,6 +39,7 @@ struct `Disc from robot output` {
 					duration: .seconds(2 * 3600 + 1 * 60 + 15),
 					size: 32_212_254_720,
 					chapterCount: 28,
+					outputFileName: "Star_Wars_t00.mkv",
 					sourceFileName: "00800.mpls",
 				),
 				Disc.Title(
@@ -46,6 +47,7 @@ struct `Disc from robot output` {
 					duration: .seconds(4 * 60 + 12),
 					size: 912_261_120,
 					chapterCount: 0,
+					outputFileName: "Star_Wars_t01.mkv",
 					sourceFileName: "00051.m2ts",
 				),
 			],
@@ -71,6 +73,7 @@ struct `Disc from robot output` {
 		let output = """
 			TCOUNT:1
 			TINFO:0,11,0,"912261120"
+			TINFO:0,27,0,"Hoth_t00.mkv"
 			"""
 		#expect(throws: (any Error).self) {
 			try Disc(robotOutput: output)
@@ -82,6 +85,7 @@ struct `Disc from robot output` {
 		let output = """
 			TINFO:0,9,0,"4:12"
 			TINFO:0,11,0,"912261120"
+			TINFO:0,27,0,"Hoth_t00.mkv"
 			"""
 		#expect(throws: (any Error).self) {
 			try Disc(robotOutput: output)

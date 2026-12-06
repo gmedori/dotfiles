@@ -19,12 +19,19 @@ struct `MakeMKV disc info` {
 				CINFO:2,0,"Hoth"
 				TINFO:0,9,0,"0:22:30"
 				TINFO:0,11,0,"1073741824"
+				TINFO:0,27,0,"Hoth_t00.mkv"
 				"""
 		)
 		let disc = try await makemkvcon.makeMKV.discInfo()
 		let expected = Disc(
 			name: "Hoth",
-			titles: [Disc.Title(number: 0, duration: .seconds(22 * 60 + 30), size: 1_073_741_824, chapterCount: 0)],
+			titles: [Disc.Title(
+				number: 0,
+				duration: .seconds(22 * 60 + 30),
+				size: 1_073_741_824,
+				chapterCount: 0,
+				outputFileName: "Hoth_t00.mkv",
+			)],
 		)
 		#expect(disc == expected)
 	}
