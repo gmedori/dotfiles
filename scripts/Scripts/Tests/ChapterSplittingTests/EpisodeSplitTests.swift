@@ -1,3 +1,4 @@
+import CustomDump
 import Testing
 @testable import ChapterSplitting
 
@@ -7,7 +8,7 @@ struct `Episode split` {
 		let split = EpisodeSplit(firstChapter: 1, chaptersPerEpisode: 4, episodeCount: 8)
 		let expected: [UInt] = [1, 5, 9, 13, 17, 21, 25, 29]
 		let got = split.startingChapters
-		#expect(got == expected)
+		expectNoDifference(got, expected)
 	}
 
 	@Test
@@ -15,7 +16,7 @@ struct `Episode split` {
 		let split = EpisodeSplit(firstChapter: 3, chaptersPerEpisode: 2, episodeCount: 3)
 		let expected: [UInt] = [3, 5, 7]
 		let got = split.startingChapters
-		#expect(got == expected)
+		expectNoDifference(got, expected)
 	}
 
 	@Test
@@ -40,7 +41,7 @@ struct `Episode split` {
 			EpisodeSplit.EpisodeFile(intermediateName: "output-003.mkv", episodeName: "Pokemon S04E11.mkv"),
 		]
 		let got = split.episodeFiles(startingAt: 9, namedBy: EpisodeNameFormat("Pokemon S04E%n.mkv"))
-		#expect(got == expected)
+		expectNoDifference(got, expected)
 	}
 
 	@Test

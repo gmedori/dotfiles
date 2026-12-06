@@ -29,6 +29,7 @@ let package = Package(
 		.package(url: "https://github.com/apple/swift-argument-parser", from: "1.3.0"),
 		.package(url: "https://github.com/swiftlang/swift-subprocess.git", .upToNextMinor(from: "0.5.0")),
 		.package(url: "https://github.com/jpsim/Yams.git", from: "5.1.0"),
+		.package(url: "https://github.com/pointfreeco/swift-custom-dump", from: "1.7.3"),
 		.package(name: "Escape", path: "../Escape"),
 	],
 	targets: [
@@ -163,12 +164,19 @@ let package = Package(
 		),
 		.testTarget(
 			name: "ChapterSplittingTests",
-			dependencies: ["ChapterSplitting"],
+			dependencies: [
+				"ChapterSplitting",
+				.product(name: "CustomDump", package: "swift-custom-dump"),
+			],
 			swiftSettings: swiftSettings,
 		),
 		.testTarget(
 			name: "ripTests",
-			dependencies: ["rip", "CommandKit"],
+			dependencies: [
+				"rip",
+				"CommandKit",
+				.product(name: "CustomDump", package: "swift-custom-dump"),
+			],
 			resources: [.copy("Fixtures")],
 			swiftSettings: swiftSettings,
 		),

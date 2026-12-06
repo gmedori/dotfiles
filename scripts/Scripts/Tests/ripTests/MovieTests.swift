@@ -1,3 +1,4 @@
+import CustomDump
 import Foundation
 import Testing
 @testable import rip
@@ -7,7 +8,7 @@ struct `Recorded disc info` {
 	func `reads every title MakeMKV kept from the Trolls Blu-ray`() throws {
 		let disc = try Disc(robotOutput: RecordedOutput.trollsBluRayInfo())
 		#expect(disc.name == "Trolls")
-		#expect(disc.titles.map(\.number) == Array(0 ..< 42))
+		expectNoDifference(disc.titles.map(\.number), Array(0 ..< 42))
 	}
 
 	@Test
@@ -21,20 +22,20 @@ struct `Recorded disc info` {
 			outputFileName: "Trolls_t01.mkv",
 			sourceFileName: "00850.mpls",
 		)
-		#expect(disc.longestTitle == expected)
+		expectNoDifference(disc.longestTitle, expected)
 	}
 }
 
 struct `Extra argument` {
 	@Test
 	func `reads a title number and a kind`() {
-		#expect(Extra(argument: "5:featurette") == Extra(titleNumber: 5, kind: .featurette))
+		expectNoDifference(Extra(argument: "5:featurette"), Extra(titleNumber: 5, kind: .featurette))
 	}
 
 	@Test
 	func `reads a name after the kind, colons and all`() {
 		let expected = Extra(titleNumber: 12, kind: .short, name: "Star Wars: Visions")
-		#expect(Extra(argument: "12:short:Star Wars: Visions") == expected)
+		expectNoDifference(Extra(argument: "12:short:Star Wars: Visions"), expected)
 	}
 
 	@Test
@@ -64,8 +65,8 @@ struct `Movie plan` {
 	func `rips the longest title into a folder named for the movie`() throws {
 		let plan = try MoviePlan(movie: "Trolls (2016)", disc: disc, featureNumber: nil, extras: [], library: library)
 		#expect(plan.folder.path(percentEncoded: false) == "/Volumes/Gyarados/Plex/Movies/Trolls (2016)/")
-		#expect(plan.files.map(\.title.number) == [1])
-		#expect(plan.files.map(\.fileName) == ["Trolls (2016).mkv"])
+		expectNoDifference(plan.files.map(\.title.number), [1])
+		expectNoDifference(plan.files.map(\.fileName), ["Trolls (2016).mkv"])
 	}
 
 	@Test
@@ -75,8 +76,8 @@ struct `Movie plan` {
 			Extra(titleNumber: 5, kind: .featurette),
 		]
 		let plan = try MoviePlan(movie: "Trolls (2016)", disc: disc, featureNumber: 2, extras: extras, library: library)
-		#expect(plan.files.map(\.title.number) == [2, 21, 5])
-		#expect(plan.files.map(\.fileName) == [
+		expectNoDifference(plan.files.map(\.title.number), [2, 21, 5])
+		expectNoDifference(plan.files.map(\.fileName), [
 			"Trolls (2016).mkv",
 			"Trolls Holiday-short.mkv",
 			"Title 5-featurette.mkv",
@@ -146,7 +147,7 @@ struct `Movie ripper` {
 			"Movies/Trolls (2016)/Poppy's Party-featurette.mkv",
 			"Movies/Trolls (2016)/Trolls (2016).mkv",
 		]
-		#expect(try library.contents() == expected)
+		try expectNoDifference(library.contents(), expected)
 
 		let rips = try makemkvcon.calls().filter { $0.contains(" mkv ") }
 		let inbox = library.library
@@ -157,7 +158,7 @@ struct `Movie ripper` {
 			"-r --minlength=120 --progress=-same mkv disc:0 1 \(inbox)",
 			"-r --minlength=120 --progress=-same mkv disc:0 5 \(inbox)",
 		]
-		#expect(rips == expectedRips)
+		expectNoDifference(rips, expectedRips)
 	}
 
 	@Test
@@ -203,7 +204,8 @@ struct `Movie ripper` {
 			makemkvcon failed to rip title 1.
 			  Failed to save title "Endor"
 			"""
-		#expect(try String(describing: #require(error)) == expected)
+		let got = try String(describing: #require(error))
+		expectNoDifference(got, expected)
 		#expect(try !library.contents().contains { $0.hasPrefix("Movies/") })
 	}
 }

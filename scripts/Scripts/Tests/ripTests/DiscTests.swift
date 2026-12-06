@@ -1,3 +1,4 @@
+import CustomDump
 import Testing
 @testable import rip
 
@@ -6,19 +7,19 @@ struct `Robot line` {
 	func `reads the kind and the values after it`() throws {
 		let line = try #require(RobotLine(#"TINFO:0,9,0,"1:59:48""#))
 		#expect(line.kind == "TINFO")
-		#expect(line.fields == ["0", "9", "0", "1:59:48"])
+		expectNoDifference(line.fields, ["0", "9", "0", "1:59:48"])
 	}
 
 	@Test
 	func `keeps commas inside quotes`() throws {
 		let line = try #require(RobotLine(#"CINFO:2,0,"Pikachu, I Choose You""#))
-		#expect(line.fields == ["2", "0", "Pikachu, I Choose You"])
+		expectNoDifference(line.fields, ["2", "0", "Pikachu, I Choose You"])
 	}
 
 	@Test
 	func `keeps a quote escaped with a backslash`() throws {
 		let line = try #require(RobotLine(#"MSG:5010,0,0,"Failed to open \"Hoth\"","%1""#))
-		#expect(line.fields == ["5010", "0", "0", #"Failed to open "Hoth""#, "%1"])
+		expectNoDifference(line.fields, ["5010", "0", "0", #"Failed to open "Hoth""#, "%1"])
 	}
 
 	@Test
@@ -52,7 +53,7 @@ struct `Disc from robot output` {
 				),
 			],
 		)
-		#expect(disc == expected)
+		expectNoDifference(disc, expected)
 	}
 
 	@Test

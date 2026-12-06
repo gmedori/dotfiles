@@ -1,4 +1,5 @@
 import CommandKit
+import CustomDump
 import Foundation
 import Testing
 @testable import rip
@@ -32,7 +33,7 @@ struct `MakeMKV disc info` {
 				outputFileName: "Hoth_t00.mkv",
 			)],
 		)
-		#expect(disc == expected)
+		expectNoDifference(disc, expected)
 	}
 
 	@Test
@@ -52,7 +53,8 @@ struct `MakeMKV disc info` {
 			  MakeMKV started
 			  Failed to open disc
 			"""
-		#expect(try String(describing: #require(error)) == expected)
+		let got = try String(describing: #require(error))
+		expectNoDifference(got, expected)
 	}
 }
 
@@ -77,6 +79,6 @@ struct `MakeMKV rip` {
 			MakeMKV.Progress(operation: "Saving to MKV file", fraction: 0),
 			MakeMKV.Progress(operation: "Saving to MKV file", fraction: 1),
 		]
-		#expect(got == expected)
+		expectNoDifference(got, expected)
 	}
 }
