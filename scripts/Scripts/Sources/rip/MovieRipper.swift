@@ -87,14 +87,15 @@ extension MovieRipper {
 	private func rip(_ file: MoviePlan.PlannedFile, into folder: URL) async throws -> URL {
 		let duration = file.title.duration.formatted(.time(pattern: .hourMinuteSecond))
 		let label = "Ripping title \(file.title.number) (\(duration)) as \(file.fileName)"
-		var shownPercent: Int?
-		let rippedFile = try await makeMKV.rip(file.title, into: folder) { fraction in
-			let percent = Int(fraction * Self.percentScale)
-			guard percent != shownPercent else { return }
+		var shownStatus: String? = nil
+		let rippedFile = try await makeMKV.rip(file.title, into: folder) { progress in
+			let percent = "\(Int(progress.fraction * Self.percentScale))%"
+			let status = [progress.operation, percent].compactMap(\.self).joined(separator: " ")
+			guard status != shownStatus else { return }
 
-			shownPercent = percent
+			shownStatus = status
 			Terminal.clearLine()
-			Terminal.echo("\(label)  \(percent)%")
+			Terminal.echo("\(label)  \(status)")
 			fflush(stdout)
 		}
 		Terminal.clearLine()

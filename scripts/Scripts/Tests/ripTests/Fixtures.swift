@@ -5,7 +5,7 @@ import Testing
 @testable import rip
 
 /// A `makemkvcon` that records its arguments. For `info`, it prints set output and exits with a set status. For
-/// `mkv`, it reports progress and makes an empty file with the name that output gives the title.
+/// `mkv`, it reports the progress of two operations and makes an empty file with the name that output gives the title.
 struct StandInMakeMKV {
 	/// The folder that holds the script, its output, and the arguments it was given.
 	let directory: URL
@@ -43,7 +43,10 @@ struct StandInMakeMKV {
 				exit 1
 			fi
 			echo 'PRGV:0,0,65536'
+			echo 'PRGT:3400,0,"Opening Blu-ray disc"'
 			echo 'PRGV:0,32768,65536'
+			echo 'PRGT:5018,0,"Saving to MKV file"'
+			echo 'PRGV:0,0,65536'
 			echo 'PRGV:0,65536,65536'
 			name="$(grep "^TINFO:$title,27," "$dir/output" | cut -d '"' -f 2)"
 			touch "$folder/$name"

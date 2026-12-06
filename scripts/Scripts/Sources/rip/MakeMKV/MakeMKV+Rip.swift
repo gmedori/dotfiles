@@ -3,10 +3,9 @@ import Foundation
 import System
 
 extension MakeMKV {
-	/// Rips `title` from the disc into `folder`, as the file `title.outputFileName`. Calls `progress` with the
-	/// fraction of the rip that's done each time MakeMKV reports it. Throws with MakeMKV's messages when the rip
-	/// fails or makes no file.
-	func rip(_ title: Disc.Title, into folder: URL, progress: (Double) -> Void) async throws -> URL {
+	/// Rips `title` from the disc into `folder`, as the file `title.outputFileName`. Calls `progress` each time
+	/// MakeMKV reports how far along it is. Throws with MakeMKV's messages when the rip fails or makes no file.
+	func rip(_ title: Disc.Title, into folder: URL, progress: (Progress) -> Void) async throws -> URL {
 		let result: ExecutionResult<[String], SequenceOutput, DiscardedOutput>
 		do {
 			result = try await Subprocess.run(
@@ -25,12 +24,16 @@ extension MakeMKV {
 				error: .discarded,
 			) { execution in
 				var messages: [String] = []
+				var operation: String? = nil
 				for try await line in execution.standardOutput.strings() {
 					guard let line = RobotLine(line) else { continue }
 
 					switch line.kind {
+						case "PRGT":
+							// A `PRGT` line is `PRGT:code,id,name`, and starts an operation whose progress starts at 0.
+							operation = line.fields.last
 						case "PRGV":
-							// A `PRGV` line is `PRGV:current,total,max`, and `total` is the whole rip's progress.
+							// A `PRGV` line is `PRGV:current,total,max`, and `total` is the operation's progress.
 							guard
 								line.fields.count == Self.progressFieldCount,
 								let total = Double(line.fields[1]),
@@ -40,7 +43,7 @@ extension MakeMKV {
 								continue
 							}
 
-							progress(total / maximum)
+							progress(Progress(operation: operation, fraction: total / maximum))
 						case "MSG":
 							if let message = Self.message(in: line) {
 								messages.append(message)
@@ -65,6 +68,19 @@ extension MakeMKV {
 		}
 
 		return file
+	}
+}
+
+// MARK: - Supporting Types
+
+extension MakeMKV {
+	/// How far along MakeMKV is in what it's doing, which before a rip includes reading the disc again.
+	struct Progress: Hashable, Sendable {
+		/// What MakeMKV is doing, like "Saving to MKV file", or `nil` before it says.
+		var operation: String? = nil
+
+		/// The fraction of the operation that's done, from 0 to 1.
+		var fraction: Double
 	}
 }
 

@@ -1,4 +1,5 @@
 import CommandKit
+import Foundation
 import Testing
 @testable import rip
 
@@ -52,5 +53,30 @@ struct `MakeMKV disc info` {
 			  Failed to open disc
 			"""
 		#expect(try String(describing: #require(error)) == expected)
+	}
+}
+
+struct `MakeMKV rip` {
+	@Test
+	func `reports each operation's progress under its name`() async throws {
+		let makemkvcon = try StandInMakeMKV(output: #"TINFO:0,27,0,"Hoth_t00.mkv""#)
+		let folder = makemkvcon.directory.appending(path: "rips", directoryHint: .isDirectory)
+		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+		let title = Disc.Title(
+			number: 0,
+			duration: .seconds(22 * 60 + 30),
+			size: 1_073_741_824,
+			chapterCount: 0,
+			outputFileName: "Hoth_t00.mkv",
+		)
+		var got: [MakeMKV.Progress] = []
+		_ = try await makemkvcon.makeMKV.rip(title, into: folder) { got.append($0) }
+		let expected = [
+			MakeMKV.Progress(operation: nil, fraction: 0),
+			MakeMKV.Progress(operation: "Opening Blu-ray disc", fraction: 0.5),
+			MakeMKV.Progress(operation: "Saving to MKV file", fraction: 0),
+			MakeMKV.Progress(operation: "Saving to MKV file", fraction: 1),
+		]
+		#expect(got == expected)
 	}
 }
