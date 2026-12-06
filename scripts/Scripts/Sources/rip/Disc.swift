@@ -1,3 +1,5 @@
+import CommandKit
+
 /// A disc in the drive, as MakeMKV reads it.
 struct Disc: Hashable, Sendable {
 	/// The disc's name.
@@ -9,6 +11,15 @@ struct Disc: Hashable, Sendable {
 	/// The longest title, which is a movie's feature unless the disc is unusual.
 	var longestTitle: Title? {
 		titles.max { $0.duration < $1.duration }
+	}
+
+	/// Title `number`, or an error saying the disc has no such title.
+	func title(_ number: Int) throws -> Title {
+		guard let title = titles.first(where: { $0.number == number }) else {
+			throw RuntimeError("\(name) has no title \(number). Run `rip info` to list its titles.")
+		}
+
+		return title
 	}
 }
 

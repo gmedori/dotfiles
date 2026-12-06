@@ -19,7 +19,7 @@ struct MoviePlan: Hashable, Sendable {
 
 		let feature: Disc.Title
 		if let featureNumber {
-			feature = try Self.title(featureNumber, on: disc)
+			feature = try disc.title(featureNumber)
 		} else if let longest = disc.longestTitle {
 			feature = longest
 		} else {
@@ -39,33 +39,7 @@ struct MoviePlan: Hashable, Sendable {
 		self.folder = library.moviesFolder.appending(path: name, directoryHint: .isDirectory)
 		self.files = try [PlannedFile(title: feature, fileName: "\(name).mkv")]
 			+ extras.map { extra in
-				try PlannedFile(title: Self.title(extra.titleNumber, on: disc), fileName: extra.fileName)
+				try PlannedFile(title: disc.title(extra.titleNumber), fileName: extra.fileName)
 			}
-	}
-}
-
-// MARK: - Supporting Types
-
-extension MoviePlan {
-	/// A title to rip, and the name of its file in the movie's folder.
-	struct PlannedFile: Hashable, Sendable {
-		/// The title on the disc.
-		var title: Disc.Title
-
-		/// The name of the title's file in the movie's folder.
-		var fileName: String
-	}
-}
-
-// MARK: - Static Members
-
-extension MoviePlan {
-	/// Title `number` on `disc`, or an error saying the disc has no such title.
-	private static func title(_ number: Int, on disc: Disc) throws -> Disc.Title {
-		guard let title = disc.titles.first(where: { $0.number == number }) else {
-			throw RuntimeError("\(disc.name) has no title \(number). Run `rip info` to list its titles.")
-		}
-
-		return title
 	}
 }
