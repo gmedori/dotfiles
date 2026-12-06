@@ -1,4 +1,7 @@
 import CustomDump
+import Foundation
+import Subprocess
+import System
 import Testing
 @testable import ChapterSplitting
 
@@ -60,6 +63,36 @@ struct `Episode split` {
 	func `makes no file before the first episode when it starts at chapter 1`() {
 		let split = EpisodeSplit(firstChapter: 1, chaptersPerEpisode: 4, episodeCount: 2)
 		#expect(split.leadingFileName == nil)
+	}
+
+	@Test
+	func `runs mkvmerge in the folder it's given`() async throws {
+		let folder = FileManager.default
+			.temporaryDirectory
+			.appending(path: "episode-split-\(UUID().uuidString)", directoryHint: .isDirectory)
+		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+		let mkvmerge = folder.appending(path: "mkvmerge")
+		try """
+			#!/bin/sh
+			echo "$@" > arguments
+			"""
+		.write(to: mkvmerge, atomically: true, encoding: .utf8)
+		try FileManager.default.setAttributes(
+			[.posixPermissions: 0o755],
+			ofItemAtPath: mkvmerge.path(percentEncoded: false),
+		)
+
+		let split = EpisodeSplit(firstChapter: 2, chaptersPerEpisode: 4, episodeCount: 3)
+		let succeeded = try await split.split(
+			fileAtPath: "Pokemon_t00.mkv",
+			in: FilePath(folder.path(percentEncoded: false)),
+			mkvmerge: .path(FilePath(mkvmerge.path(percentEncoded: false))),
+		)
+
+		#expect(succeeded)
+		// The stand-in writes `arguments` to the folder it runs in, so reading it from `folder` checks the folder.
+		let arguments = try String(contentsOf: folder.appending(path: "arguments"), encoding: .utf8)
+		#expect(arguments == "-o output-%03d.mkv --split chapters:2,6,10 Pokemon_t00.mkv\n")
 	}
 
 	@Test

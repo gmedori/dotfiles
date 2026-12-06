@@ -1,5 +1,6 @@
 import Foundation
 import Subprocess
+import System
 
 /// How to split one long title into episodes at its chapters, with mkvmerge.
 public struct EpisodeSplit: Hashable, Sendable {
@@ -49,13 +50,18 @@ public struct EpisodeSplit: Hashable, Sendable {
 		}
 	}
 
-	/// Splits the file at `inputPath` with mkvmerge into the files that `episodeFiles(startingAt:namedBy:)` lists,
-	/// in the current folder. mkvmerge prints its progress to the terminal. Returns whether mkvmerge succeeded, and
-	/// throws only when it can't be run.
-	public func split(fileAtPath inputPath: String) async throws -> Bool {
+	/// Splits the file at `inputPath` with `mkvmerge` into the files that `episodeFiles(startingAt:namedBy:)` lists,
+	/// in `folder`, or in the current folder when it's `nil`. mkvmerge prints its progress to the terminal. Returns
+	/// whether mkvmerge succeeded, and throws only when it can't be run.
+	public func split(
+		fileAtPath inputPath: String,
+		in folder: FilePath? = nil,
+		mkvmerge: Executable = .name("mkvmerge"),
+	) async throws -> Bool {
 		let result = try await Subprocess.run(
-			.name("mkvmerge"),
+			mkvmerge,
 			arguments: ["-o", Self.intermediateFileFormat, "--split", "chapters:\(chapterList)", inputPath],
+			workingDirectory: folder,
 			input: .standardInput,
 			output: .currentStandardOutput,
 			error: .currentStandardError,

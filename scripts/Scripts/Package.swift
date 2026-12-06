@@ -168,6 +168,7 @@ let package = Package(
 			dependencies: [
 				"ChapterSplitting",
 				.product(name: "CustomDump", package: "swift-custom-dump"),
+				.product(name: "Subprocess", package: "swift-subprocess"),
 			],
 			swiftSettings: swiftSettings,
 		),
