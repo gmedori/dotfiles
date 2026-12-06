@@ -47,11 +47,18 @@ let package = Package(
 			],
 			swiftSettings: swiftSettings,
 		),
+		.target(
+			name: "ChapterSplitting",
+			dependencies: [
+				.product(name: "Subprocess", package: "swift-subprocess")
+			],
+			swiftSettings: swiftSettings,
+		),
 		.executableTarget(
 			name: "chapter-splitter",
 			dependencies: [
 				.product(name: "ArgumentParser", package: "swift-argument-parser"),
-				.product(name: "Subprocess", package: "swift-subprocess"),
+				"ChapterSplitting",
 				"Escape",
 			],
 			swiftSettings: swiftSettings,

@@ -12,7 +12,9 @@ is organized as two sibling SwiftPM packages:
 - `Scripts/`: Executable tools that depend on the local `Escape` package and
   `swift-subprocess`. Its `CommandKit` library target is what the tools use to
   run other commands, either raw through `Subprocess` or through a wrapper like
-  `GitHubCLI` for `gh`.
+  `GitHubCLI` for `gh`. Its `ChapterSplitting` library target splits one long
+  title into episodes at its chapters with `mkvmerge` and names the files, for
+  `chapter-splitter`.
 
 `Scripts` currently builds `iosd`, `chapter-splitter`, `github-permalink`,
 `notify`, `pr-watch`, `tp`, `ths`, `is-work-mac`, `pr-draft`, and `table`.
