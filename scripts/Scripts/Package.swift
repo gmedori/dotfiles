@@ -169,6 +169,7 @@ let package = Package(
 		.testTarget(
 			name: "ripTests",
 			dependencies: ["rip", "CommandKit"],
+			resources: [.copy("Fixtures")],
 			swiftSettings: swiftSettings,
 		),
 		.testTarget(

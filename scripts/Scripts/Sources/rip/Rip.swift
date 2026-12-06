@@ -4,11 +4,11 @@ import ArgumentParser
 struct Rip: AsyncParsableCommand {
 	static let configuration = CommandConfiguration(
 		commandName: "rip",
-		abstract: "Reads the disc in the drive with MakeMKV.",
+		abstract: "Rips discs with MakeMKV into the Jellyfin library.",
 		discussion: """
 			`rip` runs `makemkvcon` from MakeMKV's app, at \
 			/Applications/MakeMKV.app/Contents/MacOS/makemkvcon, on the first disc drive.
 			""",
-		subcommands: [Info.self],
+		subcommands: [Info.self, Movie.self],
 	)
 }

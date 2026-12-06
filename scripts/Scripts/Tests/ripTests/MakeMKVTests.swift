@@ -1,6 +1,4 @@
 import CommandKit
-import Foundation
-import System
 import Testing
 @testable import rip
 
@@ -54,45 +52,5 @@ struct `MakeMKV disc info` {
 			  Failed to open disc
 			"""
 		#expect(try String(describing: #require(error)) == expected)
-	}
-}
-
-// MARK: - Supporting Types
-
-/// A `makemkvcon` that prints set output, exits with a set status, and records its arguments.
-private struct StandInMakeMKV {
-	/// The folder that holds the script, its output, and the arguments it was given.
-	let directory: URL
-
-	/// A `MakeMKV` that runs this stand-in.
-	var makeMKV: MakeMKV {
-		MakeMKV(executable: .path(FilePath(directory.appending(path: "makemkvcon").path(percentEncoded: false))))
-	}
-
-	init(output: String, status: Int = 0) throws {
-		self.directory = FileManager.default
-			.temporaryDirectory
-			.appending(path: "rip-stand-in-makemkvcon-\(UUID().uuidString)", directoryHint: .isDirectory)
-		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-		try output.write(to: directory.appending(path: "output"), atomically: true, encoding: .utf8)
-		let script = directory.appending(path: "makemkvcon")
-		try """
-			#!/bin/sh
-			dir="$(dirname "$0")"
-			echo "$@" > "$dir/arguments"
-			cat "$dir/output"
-			exit \(status)
-			"""
-		.write(to: script, atomically: true, encoding: .utf8)
-		try FileManager.default.setAttributes(
-			[.posixPermissions: 0o755],
-			ofItemAtPath: script.path(percentEncoded: false),
-		)
-	}
-
-	/// The arguments the stand-in was last run with, separated by spaces.
-	func arguments() throws -> String {
-		try String(contentsOf: directory.appending(path: "arguments"), encoding: .utf8)
-			.trimmingCharacters(in: .newlines)
 	}
 }
