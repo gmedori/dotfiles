@@ -216,6 +216,18 @@ struct `TV ripper` {
 	}
 }
 
+struct `Recorded TV disc info` {
+	@Test
+	func `reads the episodes' segments from the Pokemon DVD`() throws {
+		let disc = try Disc(robotOutput: RecordedOutput.pokemonDVDInfo())
+		#expect(disc.name == "Pokemon Season 20 Disc 2")
+		let title = try disc.title(0)
+		#expect(title.chapterCount == 30)
+		let expected = [1 ... 4, 5 ... 8, 9 ... 12, 13 ... 16, 17 ... 20, 21 ... 24, 25 ... 28, 29 ... 29, 30 ... 30]
+		expectNoDifference(title.chapterSegments, expected)
+	}
+}
+
 struct `Split plan` {
 	let disc: Disc
 	let season: Season

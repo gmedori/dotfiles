@@ -45,5 +45,10 @@ extension Disc {
 
 		/// The file on the disc the title comes from, like `00800.mpls` on a Blu-ray.
 		var sourceFileName: String? = nil
+
+		/// The chapters in each of the title's segments, in order, like `1 ... 4` for a segment of chapters 1 to 4.
+		/// It's empty unless MakeMKV's segment map lists every chapter of the title in order, as it does on a DVD
+		/// whose cells are its chapters. On a Blu-ray, the map lists clip files instead.
+		var chapterSegments: [ClosedRange<Int>] = []
 	}
 }

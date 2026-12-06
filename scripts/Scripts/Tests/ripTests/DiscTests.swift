@@ -70,6 +70,43 @@ struct `Disc from robot output` {
 	}
 
 	@Test
+	func `reads the chapters in each of a DVD title's segments`() throws {
+		let output = """
+			TINFO:0,8,0,"9"
+			TINFO:0,9,0,"1:06:00"
+			TINFO:0,11,0,"3221225472"
+			TINFO:0,26,0,"1-4,5-8,9"
+			TINFO:0,27,0,"Pikachu_t00.mkv"
+			"""
+		let disc = try Disc(robotOutput: output)
+		let expected = [1 ... 4, 5 ... 8, 9 ... 9]
+		let got = try #require(disc.titles.first).chapterSegments
+		expectNoDifference(got, expected)
+	}
+
+	@Test(
+		arguments: [
+			"600,601,602",
+			"1-4,6-9",
+			"1-4,5-8",
+			"5-8,1-4,9",
+			"4-1,5-9",
+			"1-4,five",
+		]
+	)
+	func `leaves out a segment map that doesn't list the chapters in order`(segmentsMap: String) throws {
+		let output = """
+			TINFO:0,8,0,"9"
+			TINFO:0,9,0,"1:06:00"
+			TINFO:0,11,0,"3221225472"
+			TINFO:0,26,0,"\(segmentsMap)"
+			TINFO:0,27,0,"Pikachu_t00.mkv"
+			"""
+		let disc = try Disc(robotOutput: output)
+		#expect(try #require(disc.titles.first).chapterSegments.isEmpty)
+	}
+
+	@Test
 	func `fails when a title has no duration`() {
 		let output = """
 			TCOUNT:1

@@ -172,4 +172,13 @@ enum RecordedOutput {
 		)
 		return try String(contentsOf: url, encoding: .utf8)
 	}
+
+	/// `makemkvcon -r --minlength=120 info disc:0` for the DVD of Pokemon season 20, disc 2, which holds seven
+	/// episodes in one title, without its `SINFO` lines and with the drive's serial number taken out.
+	static func pokemonDVDInfo() throws -> String {
+		let url = try #require(
+			Bundle.module.url(forResource: "pokemon-dvd-info", withExtension: "txt", subdirectory: "Fixtures")
+		)
+		return try String(contentsOf: url, encoding: .utf8)
+	}
 }

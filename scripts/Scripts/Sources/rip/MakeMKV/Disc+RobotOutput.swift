@@ -61,6 +61,9 @@ extension Disc {
 		/// The file on the disc a title comes from.
 		static let sourceFileName = 16
 
+		/// The segments a title plays, like `1-4,5-8,29` for chapters on a DVD, or clip numbers on a Blu-ray.
+		static let segmentsMap = 26
+
 		/// The name of the file MakeMKV rips a title to.
 		static let outputFileName = 27
 
@@ -99,6 +102,28 @@ extension Disc.Title {
 		self.chapterCount = attributes[Disc.Attribute.chapterCount].flatMap { Int($0) } ?? 0
 		self.outputFileName = outputFileName
 		self.sourceFileName = attributes[Disc.Attribute.sourceFileName]
+		self.chapterSegments = attributes[Disc.Attribute.segmentsMap]
+			.map { Self.chapterSegments(from: $0, chapterCount: chapterCount) } ?? []
+	}
+
+	/// The chapters in each segment of `segmentsMap`, like `1-4,5-8,29`, or an empty array when the map doesn't
+	/// list chapters 1 to `chapterCount` in order, each in one segment.
+	private static func chapterSegments(from segmentsMap: String, chapterCount: Int) -> [ClosedRange<Int>] {
+		var segments: [ClosedRange<Int>] = []
+		for part in segmentsMap.split(separator: ",", omittingEmptySubsequences: false) {
+			guard
+				let match = part.wholeMatch(of: #/(?<first>\d+)(?:-(?<last>\d+))?/#),
+				let first = Int(match.first),
+				let last = Int(match.last ?? match.first),
+				first == (segments.last?.upperBound ?? 0) + 1,
+				first <= last
+			else {
+				return []
+			}
+
+			segments.append(first ... last)
+		}
+		return segments.last?.upperBound == chapterCount ? segments : []
 	}
 
 	/// Reads a duration written as `h:mm:ss`, or returns `nil` when `text` isn't one.
