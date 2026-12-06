@@ -22,6 +22,12 @@ public struct EpisodeSplit: Hashable, Sendable {
 		startingChapters.map(String.init(_:)).joined(separator: ",")
 	}
 
+	/// The name of the file `split(fileAtPath:)` makes from the chapters before `firstChapter`, which isn't an
+	/// episode, or `nil` when the first episode starts at chapter 1.
+	public var leadingFileName: String? {
+		firstChapter > 1 ? Self.intermediateFileName(1) : nil
+	}
+
 	/// Creates a split of `episodeCount` episodes, each `chaptersPerEpisode` chapters long, starting at
 	/// `firstChapter`.
 	public init(firstChapter: UInt, chaptersPerEpisode: UInt, episodeCount: UInt) {
@@ -30,12 +36,14 @@ public struct EpisodeSplit: Hashable, Sendable {
 		self.episodeCount = episodeCount
 	}
 
-	/// The files `split(fileAtPath:)` makes, in order, each with its episode's name. The first holds episode
-	/// `firstEpisodeNumber`, and `format` names each one.
+	/// The files `split(fileAtPath:)` makes for the episodes, in order, each with its episode's name. The first
+	/// holds episode `firstEpisodeNumber`, and `format` names each one. mkvmerge numbers the files from the start
+	/// of the title, so they come after the file named `leadingFileName` when there is one.
 	public func episodeFiles(startingAt firstEpisodeNumber: UInt, namedBy format: EpisodeNameFormat) -> [EpisodeFile] {
-		(0 ..< episodeCount).map { index in
+		let leadingFileCount: UInt = leadingFileName == nil ? 0 : 1
+		return (0 ..< episodeCount).map { index in
 			EpisodeFile(
-				intermediateName: Self.intermediateFileName(index + 1),
+				intermediateName: Self.intermediateFileName(leadingFileCount + index + 1),
 				episodeName: format.name(forEpisode: firstEpisodeNumber + index),
 			)
 		}

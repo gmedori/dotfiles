@@ -45,6 +45,24 @@ struct `Episode split` {
 	}
 
 	@Test
+	func `names the files after the one mkvmerge makes from the chapters before the first chapter`() {
+		let split = EpisodeSplit(firstChapter: 2, chaptersPerEpisode: 4, episodeCount: 2)
+		let expected = [
+			EpisodeSplit.EpisodeFile(intermediateName: "output-002.mkv", episodeName: "Pokemon S04E01.mkv"),
+			EpisodeSplit.EpisodeFile(intermediateName: "output-003.mkv", episodeName: "Pokemon S04E02.mkv"),
+		]
+		let got = split.episodeFiles(startingAt: 1, namedBy: EpisodeNameFormat("Pokemon S04E%n.mkv"))
+		expectNoDifference(got, expected)
+		#expect(split.leadingFileName == "output-001.mkv")
+	}
+
+	@Test
+	func `makes no file before the first episode when it starts at chapter 1`() {
+		let split = EpisodeSplit(firstChapter: 1, chaptersPerEpisode: 4, episodeCount: 2)
+		#expect(split.leadingFileName == nil)
+	}
+
+	@Test
 	func `pads the numbers of mkvmerge's files to three digits`() {
 		#expect(EpisodeSplit.intermediateFileName(7) == "output-007.mkv")
 		#expect(EpisodeSplit.intermediateFileName(42) == "output-042.mkv")
