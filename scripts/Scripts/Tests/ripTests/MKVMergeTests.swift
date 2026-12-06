@@ -18,9 +18,9 @@ struct `MKVMerge split` {
 	func `reports how far along the split is and which file it's writing`() async throws {
 		let split = EpisodeSplit(firstChapter: 1, chaptersPerEpisode: 4, episodeCount: 2)
 		var got: [MKVMerge.Progress] = []
-		try await MKVMerge(executable: mkvmerge.executable)
-			.split(rippedFile, at: split, in: mkvmerge.directory) { fraction in
-				got.append(fraction)
+		_ = try await MKVMerge(executable: mkvmerge.executable)
+			.split(rippedFile, at: split, in: mkvmerge.directory) { progress in
+				got.append(progress)
 			}
 		let expected = [
 			MKVMerge.Progress(fileNumber: 1, fraction: 0.5),
@@ -28,6 +28,15 @@ struct `MKVMerge split` {
 			MKVMerge.Progress(fileNumber: 2, fraction: 1),
 		]
 		expectNoDifference(got, expected)
+	}
+
+	@Test
+	func `returns mkvmerge's warnings when the split finishes with warnings`() async throws {
+		let warningMKVMerge = try StandInMKVMerge(status: 1)
+		let split = EpisodeSplit(firstChapter: 1, chaptersPerEpisode: 4, episodeCount: 2)
+		let got = try await MKVMerge(executable: warningMKVMerge.executable)
+			.split(rippedFile, at: split, in: warningMKVMerge.directory) { _ in }
+		#expect(got == ["Invalid chapter number '9' for '--split'."])
 	}
 
 	@Test

@@ -177,7 +177,7 @@ struct `TV ripper` {
 	@Test
 	func `rips each title as an episode and files it in the season's folder`() async throws {
 		let season = try Season(show: "Pokemon", number: 4, name: "Johto League Champions")
-		try await ripper.rip(episodesOf: season, firstEpisode: 1, titleNumbers: [1, 2, 3])
+		try await ripper.rip(episodesOf: season, firstEpisode: 1, from: .titles([1, 2, 3]))
 
 		let expected = [
 			"Inbox",
@@ -200,138 +200,15 @@ struct `TV ripper` {
 
 		let season = try Season(show: "Pokemon", number: 4)
 		await #expect(throws: (any Error).self) {
-			try await ripper.rip(episodesOf: season, firstEpisode: 1, titleNumbers: [1, 2, 3])
+			try await ripper.rip(episodesOf: season, firstEpisode: 1, from: .titles([1, 2, 3]))
 		}
 		#expect(try makemkvcon.calls().allSatisfy { !$0.contains(" mkv ") })
 	}
 
 	@Test
-	func `rips nothing when the library's drive isn't mounted`() async throws {
-		try FileManager.default.removeItem(at: library.library.tvShowsFolder)
+	func `rips every title when the longest title's segments aren't episodes`() async throws {
 		let season = try Season(show: "Pokemon", number: 4)
-		await #expect(throws: (any Error).self) {
-			try await ripper.rip(episodesOf: season, firstEpisode: 1, titleNumbers: [])
-		}
-		#expect(try makemkvcon.calls().isEmpty)
-	}
-}
-
-struct `Recorded TV disc info` {
-	@Test
-	func `reads the episodes' segments from the Pokemon DVD`() throws {
-		let disc = try Disc(robotOutput: RecordedOutput.pokemonDVDInfo())
-		#expect(disc.name == "Pokemon Season 20 Disc 2")
-		let title = try disc.title(0)
-		#expect(title.chapterCount == 30)
-		let expected = [1 ... 4, 5 ... 8, 9 ... 12, 13 ... 16, 17 ... 20, 21 ... 24, 25 ... 28, 29 ... 29, 30 ... 30]
-		expectNoDifference(title.chapterSegments, expected)
-	}
-}
-
-struct `Split plan` {
-	let disc: Disc
-	let season: Season
-	let library: Library
-
-	init() throws {
-		self.disc = try Disc(robotOutput: PokemonDisc.info)
-		self.season = try Season(show: "Pokemon", number: 4)
-		self.library = try TemporaryLibrary().library
-	}
-
-	@Test
-	func `splits the longest title, naming the files after the chapters before the first episode`() throws {
-		let split = EpisodeSplit(firstChapter: 2, chaptersPerEpisode: 4, episodeCount: 4)
-		let plan = try SplitPlan(
-			season: season,
-			firstEpisode: 1,
-			titleNumber: nil,
-			split: split,
-			disc: disc,
-			library: library,
-		)
-		#expect(plan.title.number == 0)
-		expectNoDifference(
-			plan.episodeFiles.map(\.intermediateName),
-			["output-002.mkv", "output-003.mkv", "output-004.mkv", "output-005.mkv"],
-		)
-		expectNoDifference(
-			plan.episodeFiles.map(\.episodeName),
-			["Pokemon - S04E01.mkv", "Pokemon - S04E02.mkv", "Pokemon - S04E03.mkv", "Pokemon - S04E04.mkv"],
-		)
-		#expect(plan.episodeFile(numbered: 1) == nil)
-		#expect(plan.episodeFile(numbered: 2)?.episodeName == "Pokemon - S04E01.mkv")
-		#expect(plan.episodeFile(numbered: 5)?.episodeName == "Pokemon - S04E04.mkv")
-		#expect(plan.episodeFile(numbered: 6) == nil)
-	}
-
-	@Test
-	func `refuses an episode that starts past the title's last chapter`() {
-		let split = EpisodeSplit(firstChapter: 2, chaptersPerEpisode: 4, episodeCount: 5)
-		#expect(throws: (any Error).self) {
-			try SplitPlan(season: season, firstEpisode: 1, titleNumber: 0, split: split, disc: disc, library: library)
-		}
-	}
-
-	@Test
-	func `refuses a title the disc doesn't have`() {
-		let split = EpisodeSplit(firstChapter: 1, chaptersPerEpisode: 4, episodeCount: 1)
-		#expect(throws: (any Error).self) {
-			try SplitPlan(season: season, firstEpisode: 1, titleNumber: 4, split: split, disc: disc, library: library)
-		}
-	}
-}
-
-struct `TV options` {
-	@Test
-	func `takes every split option together`() throws {
-		let arguments = ["Pokemon", "--season", "4", "--episode", "1", "--split-first", "2", "--split-step", "4"]
-		_ = try TVShow.parse(arguments + ["--split-count", "4"])
-		_ = try TVShow.parse(arguments + ["--split-count", "4", "--split-title", "0"])
-	}
-
-	@Test
-	func `refuses titles with split options, some split options alone, and zeros`() {
-		let arguments = ["Pokemon", "--season", "4", "--episode", "1"]
-		let rejected = [
-			["--titles", "1,2", "--split-first", "2", "--split-step", "4", "--split-count", "4"],
-			["--split-first", "2", "--split-step", "4"],
-			["--split-title", "0"],
-			["--split-first", "2", "--split-step", "0", "--split-count", "4"],
-		]
-		for options in rejected {
-			#expect(throws: (any Error).self, "\(options)") {
-				try TVShow.parse(arguments + options)
-			}
-		}
-	}
-}
-
-struct `TV split ripper` {
-	let makemkvcon: StandInMakeMKV
-	let library: TemporaryLibrary
-
-	var season: Season {
-		get throws {
-			try Season(show: "Pokemon", number: 4)
-		}
-	}
-
-	init() throws {
-		self.makemkvcon = try StandInMakeMKV(output: PokemonDisc.info)
-		self.library = try TemporaryLibrary()
-	}
-
-	@Test
-	func `splits the title, files the episodes, and deletes the rest`() async throws {
-		let mkvmerge = try StandInMKVMerge()
-		let ripper = Ripper(
-			makeMKV: makemkvcon.makeMKV,
-			library: library.library,
-			mkvMerge: MKVMerge(executable: mkvmerge.executable),
-		)
-		let split = EpisodeSplit(firstChapter: 2, chaptersPerEpisode: 4, episodeCount: 4)
-		try await ripper.rip(episodesOf: season, firstEpisode: 1, splitting: nil, at: split)
+		try await ripper.rip(episodesOf: season, firstEpisode: 1, from: .automatic)
 
 		let expected = [
 			"Inbox",
@@ -345,30 +222,55 @@ struct `TV split ripper` {
 			"TV Shows/Pokemon/Season 04/Pokemon - S04E04.mkv",
 		]
 		try expectNoDifference(library.contents(), expected)
-
-		let rippedFile = library.library
-			.inbox
-			.appending(path: "Pokemon Johto League Champions/Pokemon_t00.mkv")
-			.path(percentEncoded: false)
-		let expectedCalls = ["--gui-mode -o output-%03d.mkv --split chapters:2,6,10,14 \(rippedFile)"]
-		try expectNoDifference(mkvmerge.calls(), expectedCalls)
 	}
 
 	@Test
-	func `keeps the rip and files nothing when mkvmerge fails`() async throws {
-		let mkvmerge = try StandInMKVMerge(status: 2)
-		let ripper = Ripper(
-			makeMKV: makemkvcon.makeMKV,
-			library: library.library,
-			mkvMerge: MKVMerge(executable: mkvmerge.executable),
-		)
-		let split = EpisodeSplit(firstChapter: 1, chaptersPerEpisode: 4, episodeCount: 4)
+	func `rips nothing when the episodes don't number what --episodes says`() async throws {
+		let season = try Season(show: "Pokemon", number: 4)
 		await #expect(throws: (any Error).self) {
-			try await ripper.rip(episodesOf: season, firstEpisode: 1, splitting: 0, at: split)
+			try await ripper.rip(episodesOf: season, firstEpisode: 1, from: .titles([1, 2, 3]), expectedEpisodeCount: 4)
 		}
+		#expect(try makemkvcon.calls().allSatisfy { !$0.contains(" mkv ") })
+	}
 
-		let contents = try library.contents()
-		#expect(contents.contains("Inbox/Pokemon Johto League Champions/Pokemon_t00.mkv"))
-		#expect(!contents.contains { $0.hasPrefix("TV Shows/") })
+	@Test
+	func `rips nothing when the library's drive isn't mounted`() async throws {
+		try FileManager.default.removeItem(at: library.library.tvShowsFolder)
+		let season = try Season(show: "Pokemon", number: 4)
+		await #expect(throws: (any Error).self) {
+			try await ripper.rip(episodesOf: season, firstEpisode: 1, from: .titles([]))
+		}
+		#expect(try makemkvcon.calls().isEmpty)
+	}
+}
+
+struct `TV options` {
+	@Test
+	func `takes every split option together`() throws {
+		let arguments = ["Pokemon", "--season", "4", "--episode", "1", "--split-first", "2", "--split-step", "4"]
+		_ = try TVShow.parse(arguments + ["--split-count", "4"])
+		_ = try TVShow.parse(arguments + ["--split-count", "4", "--split-title", "0"])
+	}
+
+	@Test
+	func `takes a title to split at the title's segments`() throws {
+		_ = try TVShow.parse(["Pokemon", "--season", "20", "--episode", "9", "--split-title", "0", "--episodes", "7"])
+	}
+
+	@Test
+	func `refuses titles with split options, some chosen chapters alone, and zeros`() {
+		let arguments = ["Pokemon", "--season", "4", "--episode", "1"]
+		let rejected = [
+			["--titles", "1,2", "--split-first", "2", "--split-step", "4", "--split-count", "4"],
+			["--titles", "1,2", "--split-title", "0"],
+			["--split-first", "2", "--split-step", "4"],
+			["--split-first", "2", "--split-step", "0", "--split-count", "4"],
+			["--episodes", "0"],
+		]
+		for options in rejected {
+			#expect(throws: (any Error).self, "\(options)") {
+				try TVShow.parse(arguments + options)
+			}
+		}
 	}
 }

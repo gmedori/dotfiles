@@ -14,17 +14,25 @@ struct TVShow: AsyncParsableCommand {
 			into the library's Inbox folder first and moved into place once every title is \
 			done. Nothing is ripped when a file is already where an episode would go.
 
-			Every title is ripped as an episode, in order, unless --titles picks which titles to rip.
+			Without --titles or the --split options, rip reads the segments of the longest \
+			title, which on a DVD of TV episodes usually hold one episode each. When the \
+			segments make more than one episode, rip proposes splitting the title at the \
+			segments and asks before ripping. Otherwise, every title is ripped as an \
+			episode, in order. --split-title proposes a split of another title.
+
+			  rip tv Pokemon --season 20 --episode 9 --episodes 7
+
+			--titles picks which titles to rip as episodes, in order.
 
 			  rip tv Pokemon --season 4 --episode 1 --titles 2,3,4,5
 
-			To split one long title into episodes at the title's chapters instead, as \
-			chapter-splitter does, pass --split-first, --split-step, and --split-count. \
-			The longest title is split unless --split-title picks another. Once the \
-			episodes are filed, the rip of the whole title, and of any chapters before \
-			the first episode, is deleted.
+			To split a title at chapters you choose instead, as chapter-splitter does, \
+			pass --split-first, --split-step, and --split-count.
 
 			  rip tv Pokemon --season 4 --episode 1 --split-first 2 --split-step 4 --split-count 8
+
+			Once the episodes of a split are filed, the rip of the whole title, and of any \
+			chapters outside the episodes, is deleted.
 			""",
 	)
 
@@ -39,6 +47,14 @@ struct TVShow: AsyncParsableCommand {
 
 	@Option(help: "The number of the disc's first episode")
 	var episode: UInt
+
+	@Option(
+		help: """
+			The number of episodes on the disc, like the count printed on the case. rip stops before ripping when \
+			the disc would make a different number of episodes.
+			"""
+	)
+	var episodes: UInt?
 
 	@Option(
 		help: ArgumentHelp(
@@ -64,23 +80,38 @@ struct TVShow: AsyncParsableCommand {
 	@Option(help: "The library's folder, which holds TV Shows and Inbox")
 	var library = Library.gyaradosRoot
 
-	/// The split the `--split` options give, or `nil` when none of them is given.
-	private var split: EpisodeSplit? {
-		guard let splitFirst, let splitStep, let splitCount else { return nil }
-
-		return EpisodeSplit(firstChapter: splitFirst, chaptersPerEpisode: splitStep, episodeCount: splitCount)
+	/// Where the options say the disc's episodes are.
+	private var source: Ripper.EpisodeSource {
+		if !titles.isEmpty {
+			return .titles(titles)
+		}
+		if let splitFirst, let splitStep, let splitCount {
+			let split = EpisodeSplit(firstChapter: splitFirst, chaptersPerEpisode: splitStep, episodeCount: splitCount)
+			return .split(titleNumber: splitTitle, split)
+		}
+		if let splitTitle {
+			return .segments(titleNumber: splitTitle)
+		}
+		return .automatic
 	}
 
 	func validate() throws {
-		let isSplitting = splitTitle != nil || splitFirst != nil || splitStep != nil || splitCount != nil
-		guard isSplitting else { return }
+		guard episodes != 0 else {
+			throw ValidationError("--episodes has to be at least 1.")
+		}
+
+		let choosesChapters = splitFirst != nil || splitStep != nil || splitCount != nil
+		guard splitTitle != nil || choosesChapters else { return }
 		guard titles.isEmpty else {
 			throw ValidationError(
 				"--titles can't go with the --split options, since --titles rips each episode from a separate title."
 			)
 		}
-		guard split != nil else {
-			throw ValidationError("Splitting a title needs --split-first, --split-step, and --split-count.")
+		guard choosesChapters else { return }
+		guard splitFirst != nil, splitStep != nil, splitCount != nil else {
+			throw ValidationError(
+				"Splitting a title at chosen chapters needs --split-first, --split-step, and --split-count."
+			)
 		}
 		guard splitFirst != 0, splitStep != 0, splitCount != 0 else {
 			throw ValidationError("--split-first, --split-step, and --split-count have to be at least 1.")
@@ -93,11 +124,12 @@ struct TVShow: AsyncParsableCommand {
 			library: Library(root: URL(filePath: library, directoryHint: .isDirectory)),
 		)
 		let season = try Season(show: show, number: season, name: seasonName)
-		if let split {
-			try await ripper.rip(episodesOf: season, firstEpisode: episode, splitting: splitTitle, at: split)
-		} else {
-			try await ripper.rip(episodesOf: season, firstEpisode: episode, titleNumbers: titles)
-		}
+		try await ripper.rip(
+			episodesOf: season,
+			firstEpisode: episode,
+			from: source,
+			expectedEpisodeCount: episodes,
+		)
 	}
 }
 

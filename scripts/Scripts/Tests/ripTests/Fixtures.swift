@@ -80,7 +80,7 @@ struct StandInMakeMKV {
 
 /// An `mkvmerge` that records its arguments and splits a file at chapters by making an empty file for each part,
 /// numbered the way mkvmerge numbers them. It reports its progress and each file it starts the way mkvmerge does in
-/// GUI mode, and an error when it fails.
+/// GUI mode, a warning when it exits with 1, and an error when it exits with anything higher.
 struct StandInMKVMerge {
 	/// The folder that holds the script and the arguments it was given.
 	let directory: URL
@@ -118,7 +118,9 @@ struct StandInMKVMerge {
 				echo "#GUI#progress $((number * 100 / count))%"
 				number=$((number + 1))
 			done
-			if [ \(status) -ne 0 ]; then
+			if [ \(status) -eq 1 ]; then
+				echo "#GUI#warning Invalid chapter number '9' for '--split'."
+			elif [ \(status) -ne 0 ]; then
 				echo "#GUI#error The file '$6' could not be opened for reading."
 			fi
 			exit \(status)

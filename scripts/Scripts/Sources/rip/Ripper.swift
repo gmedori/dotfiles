@@ -13,6 +13,10 @@ struct Ripper: Sendable {
 	/// The mkvmerge that splits a title into episodes.
 	var mkvMerge = MKVMerge()
 
+	/// Asks the user a question and returns whether the user agreed, on the terminal unless a test passes another
+	/// way to answer.
+	var confirm: @Sendable (_ question: String) -> Bool = Ripper.askOnTerminal
+
 	/// Throws unless each of `folders` is there, which they aren't when the library's drive isn't mounted.
 	func checkLibrary(has folders: [URL]) throws {
 		for folder in folders where !Self.isFolder(folder) {
@@ -123,6 +127,14 @@ extension Ripper {
 		Terminal.clearLine()
 		Terminal.echo("\(label)  \(status, foreground: .yellow)")
 		fflush(stdout)
+	}
+
+	/// Asks `question` on the terminal and returns whether the answer starts with "y". No answer, like when standard
+	/// input is closed, counts as no.
+	static func askOnTerminal(_ question: String) -> Bool {
+		Terminal.echo("\(question) [y/N] ")
+		fflush(stdout)
+		return readLine()?.lowercased().hasPrefix("y") == true
 	}
 
 	/// Whether there's a folder at `url`.
