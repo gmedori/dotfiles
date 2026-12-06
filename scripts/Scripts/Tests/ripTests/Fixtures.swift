@@ -78,6 +78,57 @@ struct StandInMakeMKV {
 	}
 }
 
+/// An `mkvmerge` that records its arguments and splits a file at chapters by making an empty file for each part,
+/// numbered the way mkvmerge numbers them.
+struct StandInMKVMerge {
+	/// The folder that holds the script and the arguments it was given.
+	let directory: URL
+
+	/// The stand-in, to run in place of mkvmerge.
+	var executable: Executable {
+		.path(FilePath(directory.appending(path: "mkvmerge").path(percentEncoded: false)))
+	}
+
+	init(status: Int = 0) throws {
+		self.directory = FileManager.default
+			.temporaryDirectory
+			.appending(path: "rip-stand-in-mkvmerge-\(UUID().uuidString)", directoryHint: .isDirectory)
+		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+		let script = directory.appending(path: "mkvmerge")
+		try """
+			#!/bin/sh
+			dir="$(dirname "$0")"
+			echo "$@" >> "$dir/calls"
+			# The arguments are `-o output-%03d.mkv --split chapters:<list> <input>`. mkvmerge makes a file for the
+			# chapters before the first one listed, when there are any, and one starting at each chapter listed.
+			list="${4#chapters:}"
+			count="$(echo "$list" | tr ',' '\\n' | wc -l)"
+			if [ "${list%%,*}" -gt 1 ]; then
+				count=$((count + 1))
+			fi
+			number=1
+			while [ "$number" -le "$count" ]; do
+				touch "$(printf 'output-%03d.mkv' "$number")"
+				number=$((number + 1))
+			done
+			exit \(status)
+			"""
+		.write(to: script, atomically: true, encoding: .utf8)
+		try FileManager.default.setAttributes(
+			[.posixPermissions: 0o755],
+			ofItemAtPath: script.path(percentEncoded: false),
+		)
+	}
+
+	/// The arguments of every run of the stand-in, in order, each separated by spaces.
+	func calls() throws -> [String] {
+		let calls = directory.appending(path: "calls")
+		guard FileManager.default.fileExists(atPath: calls.path(percentEncoded: false)) else { return [] }
+
+		return try String(contentsOf: calls, encoding: .utf8).split(separator: "\n").map(String.init)
+	}
+}
+
 /// A library in a temporary folder, with empty `Movies`, `TV Shows`, and `Inbox` folders.
 struct TemporaryLibrary {
 	/// The library.

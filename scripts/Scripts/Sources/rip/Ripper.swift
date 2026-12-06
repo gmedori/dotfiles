@@ -10,6 +10,9 @@ struct Ripper: Sendable {
 	/// The library the rips are filed into.
 	var library: Library
 
+	/// The mkvmerge that splits a title into episodes.
+	var mkvmerge: Executable = .name("mkvmerge")
+
 	/// Throws unless each of `folders` is there, which they aren't when the library's drive isn't mounted.
 	func checkLibrary(has folders: [URL]) throws {
 		for folder in folders where !Self.isFolder(folder) {
@@ -95,7 +98,7 @@ struct Ripper: Sendable {
 	func removeStagingFolder(_ folder: URL) throws {
 		let contents = try FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))
 		guard contents.isEmpty else {
-			print("Left \(folder.path(percentEncoded: false)) in place, since MakeMKV left other files in it.")
+			print("Left \(folder.path(percentEncoded: false)) in place, since other files are still in it.")
 			return
 		}
 

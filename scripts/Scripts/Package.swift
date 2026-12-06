@@ -175,6 +175,7 @@ let package = Package(
 		.testTarget(
 			name: "ripTests",
 			dependencies: [
+				.product(name: "ArgumentParser", package: "swift-argument-parser"),
 				"rip",
 				"ChapterSplitting",
 				"CommandKit",
