@@ -60,8 +60,10 @@ struct `Episode name format` {
 	}
 
 	@Test
-	func `pads an episode number past 100 to four digits`() {
+	func `pads an episode number from 100 on to four digits`() {
 		let format = EpisodeNameFormat("Pokemon - %n.mkv")
+		#expect(format.name(forEpisode: 99) == "Pokemon - 99.mkv")
+		#expect(format.name(forEpisode: 100) == "Pokemon - 0100.mkv")
 		#expect(format.name(forEpisode: 101) == "Pokemon - 0101.mkv")
 		#expect(format.name(forEpisode: 276) == "Pokemon - 0276.mkv")
 	}

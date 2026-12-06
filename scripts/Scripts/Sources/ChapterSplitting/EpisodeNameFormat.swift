@@ -10,10 +10,10 @@ public struct EpisodeNameFormat: Hashable, Sendable {
 		self.pattern = pattern
 	}
 
-	/// The name of episode `episodeNumber`'s file. The number is padded to two digits through episode 100, and to
-	/// four digits after it.
+	/// The name of episode `episodeNumber`'s file. The number is padded to two digits below episode 100, and to
+	/// four digits from it on.
 	public func name(forEpisode episodeNumber: UInt) -> String {
-		let digits = episodeNumber <= Self.lastTwoDigitEpisode ? Self.shortDigits : Self.longDigits
+		let digits = episodeNumber < Self.firstFourDigitEpisode ? Self.shortDigits : Self.longDigits
 		let number = episodeNumber.formatted(
 			.number
 				.precision(.integerLength(digits))
@@ -26,12 +26,12 @@ public struct EpisodeNameFormat: Hashable, Sendable {
 // MARK: - Static Members
 
 extension EpisodeNameFormat {
-	/// The last episode whose number is padded to `shortDigits`.
-	private static let lastTwoDigitEpisode: UInt = 100
+	/// The first episode whose number is padded to `longDigits`.
+	private static let firstFourDigitEpisode: UInt = 100
 
-	/// The number of digits an episode number through `lastTwoDigitEpisode` is padded to.
+	/// The number of digits an episode number below `firstFourDigitEpisode` is padded to.
 	private static let shortDigits = 2
 
-	/// The number of digits an episode number after `lastTwoDigitEpisode` is padded to.
+	/// The number of digits an episode number from `firstFourDigitEpisode` on is padded to.
 	private static let longDigits = 4
 }
