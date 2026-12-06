@@ -37,7 +37,7 @@ struct Movie: AsyncParsableCommand {
 	var library = Library.gyaradosRoot
 
 	func run() async throws {
-		let ripper = MovieRipper(
+		let ripper = Ripper(
 			makeMKV: MakeMKV(),
 			library: Library(root: URL(filePath: library, directoryHint: .isDirectory)),
 		)

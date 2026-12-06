@@ -126,8 +126,8 @@ struct `Movie ripper` {
 	let makemkvcon: StandInMakeMKV
 	let library: TemporaryLibrary
 
-	var ripper: MovieRipper {
-		MovieRipper(makeMKV: makemkvcon.makeMKV, library: library.library)
+	var ripper: Ripper {
+		Ripper(makeMKV: makemkvcon.makeMKV, library: library.library)
 	}
 
 	init() throws {

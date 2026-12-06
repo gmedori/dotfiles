@@ -3,7 +3,7 @@ import Darwin
 import Foundation
 
 /// Rips a movie from the disc into the library's inbox, then files it in the movie's folder.
-struct MovieRipper: Sendable {
+struct Ripper: Sendable {
 	/// The MakeMKV that reads and rips the disc.
 	var makeMKV: MakeMKV
 
@@ -46,7 +46,7 @@ struct MovieRipper: Sendable {
 
 // MARK: - Private Helpers
 
-extension MovieRipper {
+extension Ripper {
 	/// Throws unless the library's movies folder and inbox are there, which they aren't when Gyarados isn't mounted.
 	private func checkLibrary() throws {
 		for folder in [library.moviesFolder, library.inbox] where !Self.isFolder(folder) {
@@ -117,7 +117,7 @@ extension MovieRipper {
 
 // MARK: - Static Members
 
-extension MovieRipper {
+extension Ripper {
 	/// The number a fraction is multiplied by to make a percentage.
 	private static let percentScale = 100.0
 
