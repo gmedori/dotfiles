@@ -8,7 +8,7 @@ struct TVShow: AsyncParsableCommand {
 		commandName: "tv",
 		abstract: "Rips a TV disc's episodes into the library.",
 		discussion: """
-			Each episode is ripped to TV Shows/<show>/Season NN/<show> SNNENN.mkv, numbered \
+			Each episode is ripped to TV Shows/<show>/Season NN/<show> - SNNENN.mkv, numbered \
 			from --episode. The show's folder for the season is used whatever its name, and \
 			a new one is named with --season-name when the show has none. Titles are ripped \
 			into the library's Inbox folder first and moved into place once they're all \
