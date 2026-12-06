@@ -18,18 +18,7 @@ struct Info: AsyncParsableCommand {
 	)
 
 	func run() async throws {
-		let loading = Terminal.echoLoadingText(prefix: "Reading the disc ")
-		let disc: Disc
-		do {
-			disc = try await MakeMKV().discInfo()
-		} catch {
-			loading.cancel()
-			await loading.value
-			throw error
-		}
-		loading.cancel()
-		await loading.value
-
+		let disc = try await MakeMKV().readDiscShowingProgress()
 		guard !disc.titles.isEmpty else {
 			print("MakeMKV found no titles on \(disc.name) that are long enough to rip.")
 			throw ExitCode.failure
