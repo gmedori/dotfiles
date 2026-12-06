@@ -23,7 +23,10 @@ struct MakeMKV: Sendable {
 
 		let output = result.standardOutput ?? ""
 		guard result.terminationStatus.isSuccess else {
-			throw RuntimeError(Self.failureMessage(from: output))
+			let messages = output.split(whereSeparator: \.isNewline)
+				.compactMap(RobotLine.init)
+				.compactMap(Self.message(in:))
+			throw RuntimeError(Self.failureMessage("makemkvcon failed.", messages: messages))
 		}
 
 		return try Disc(robotOutput: output)
@@ -50,14 +53,16 @@ extension MakeMKV {
 	/// The number of MakeMKV's messages a failure shows, counted from the last.
 	private static let failureMessageCount = 5
 
-	/// The message for a failed `makemkvcon` run, from the last messages it printed.
-	private static func failureMessage(from output: String) -> String {
+	/// The message on a `MSG` line, or `nil` when `line` doesn't have one.
+	static func message(in line: RobotLine) -> String? {
 		// A `MSG` line is `MSG:code,flags,count,message,format,parameters…`.
-		let messages = output.split(whereSeparator: \.isNewline)
-			.compactMap(RobotLine.init)
-			.filter { $0.kind == "MSG" && $0.fields.count > messageFieldIndex }
-			.map { "  \($0.fields[messageFieldIndex])" }
-			.suffix(failureMessageCount)
-		return (["makemkvcon failed."] + messages).joined(separator: "\n")
+		guard line.kind == "MSG", line.fields.count > messageFieldIndex else { return nil }
+
+		return line.fields[messageFieldIndex]
+	}
+
+	/// The error text for a failed `makemkvcon` run, `headline` followed by the last of MakeMKV's `messages`.
+	static func failureMessage(_ headline: String, messages: [String]) -> String {
+		([headline] + messages.suffix(failureMessageCount).map { "  \($0)" }).joined(separator: "\n")
 	}
 }
