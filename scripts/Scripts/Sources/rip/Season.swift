@@ -13,9 +13,9 @@ struct Season: Hashable, Sendable {
 	/// The name a new folder for the season gets after its number, like "Johto League Champions".
 	var name: String? = nil
 
-	/// The format each episode's file is named by, like `Pokemon S04E%n.mkv`.
+	/// The format each episode's file is named by, like `Pokemon - S04E%n.mkv`.
 	var episodeNameFormat: EpisodeNameFormat {
-		EpisodeNameFormat("\(show) S\(paddedNumber)E%n.mkv")
+		EpisodeNameFormat("\(show) - S\(paddedNumber)E%n.mkv")
 	}
 
 	/// The name of a new folder for the season, like `Season 04` or `Season 04 - Johto League Champions`.

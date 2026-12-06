@@ -43,7 +43,7 @@ struct `Season folder and names` {
 	@Test
 	func `names episodes for the show and season`() throws {
 		let season = try Season(show: "Pokemon", number: 4)
-		#expect(season.episodeNameFormat.name(forEpisode: 7) == "Pokemon S04E07.mkv")
+		#expect(season.episodeNameFormat.name(forEpisode: 7) == "Pokemon - S04E07.mkv")
 	}
 
 	@Test
@@ -109,10 +109,10 @@ struct `Episode plan` {
 	func `rips every title in order when no titles are given`() throws {
 		let plan = try EpisodePlan(season: season, firstEpisode: 9, titleNumbers: [], disc: disc, library: library)
 		let expected = [
-			"Pokemon S04E09.mkv",
-			"Pokemon S04E10.mkv",
-			"Pokemon S04E11.mkv",
-			"Pokemon S04E12.mkv",
+			"Pokemon - S04E09.mkv",
+			"Pokemon - S04E10.mkv",
+			"Pokemon - S04E11.mkv",
+			"Pokemon - S04E12.mkv",
 		]
 		expectNoDifference(plan.files.map(\.fileName), expected)
 		expectNoDifference(plan.files.map(\.title.number), [0, 1, 2, 3])
@@ -123,8 +123,8 @@ struct `Episode plan` {
 	func `numbers the titles given in the order they're given`() throws {
 		let plan = try EpisodePlan(season: season, firstEpisode: 1, titleNumbers: [3, 1], disc: disc, library: library)
 		let expected = try [
-			PlannedFile(title: disc.title(3), fileName: "Pokemon S04E01.mkv"),
-			PlannedFile(title: disc.title(1), fileName: "Pokemon S04E02.mkv"),
+			PlannedFile(title: disc.title(3), fileName: "Pokemon - S04E01.mkv"),
+			PlannedFile(title: disc.title(1), fileName: "Pokemon - S04E02.mkv"),
 		]
 		expectNoDifference(plan.files, expected)
 	}
@@ -185,9 +185,9 @@ struct `TV ripper` {
 			"TV Shows",
 			"TV Shows/Pokemon",
 			"TV Shows/Pokemon/Season 04 - Johto League Champions",
-			"TV Shows/Pokemon/Season 04 - Johto League Champions/Pokemon S04E01.mkv",
-			"TV Shows/Pokemon/Season 04 - Johto League Champions/Pokemon S04E02.mkv",
-			"TV Shows/Pokemon/Season 04 - Johto League Champions/Pokemon S04E03.mkv",
+			"TV Shows/Pokemon/Season 04 - Johto League Champions/Pokemon - S04E01.mkv",
+			"TV Shows/Pokemon/Season 04 - Johto League Champions/Pokemon - S04E02.mkv",
+			"TV Shows/Pokemon/Season 04 - Johto League Champions/Pokemon - S04E03.mkv",
 		]
 		try expectNoDifference(library.contents(), expected)
 	}
@@ -196,7 +196,7 @@ struct `TV ripper` {
 	func `rips nothing when the library already has an episode`() async throws {
 		let folder = library.library.tvShowsFolder.appending(path: "Pokemon/Season 04", directoryHint: .isDirectory)
 		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-		try "".write(to: folder.appending(path: "Pokemon S04E02.mkv"), atomically: true, encoding: .utf8)
+		try "".write(to: folder.appending(path: "Pokemon - S04E02.mkv"), atomically: true, encoding: .utf8)
 
 		let season = try Season(show: "Pokemon", number: 4)
 		await #expect(throws: (any Error).self) {
@@ -245,7 +245,7 @@ struct `Split plan` {
 		)
 		expectNoDifference(
 			plan.episodeFiles.map(\.episodeName),
-			["Pokemon S04E01.mkv", "Pokemon S04E02.mkv", "Pokemon S04E03.mkv", "Pokemon S04E04.mkv"],
+			["Pokemon - S04E01.mkv", "Pokemon - S04E02.mkv", "Pokemon - S04E03.mkv", "Pokemon - S04E04.mkv"],
 		)
 	}
 
@@ -319,10 +319,10 @@ struct `TV split ripper` {
 			"TV Shows",
 			"TV Shows/Pokemon",
 			"TV Shows/Pokemon/Season 04",
-			"TV Shows/Pokemon/Season 04/Pokemon S04E01.mkv",
-			"TV Shows/Pokemon/Season 04/Pokemon S04E02.mkv",
-			"TV Shows/Pokemon/Season 04/Pokemon S04E03.mkv",
-			"TV Shows/Pokemon/Season 04/Pokemon S04E04.mkv",
+			"TV Shows/Pokemon/Season 04/Pokemon - S04E01.mkv",
+			"TV Shows/Pokemon/Season 04/Pokemon - S04E02.mkv",
+			"TV Shows/Pokemon/Season 04/Pokemon - S04E03.mkv",
+			"TV Shows/Pokemon/Season 04/Pokemon - S04E04.mkv",
 		]
 		try expectNoDifference(library.contents(), expected)
 
