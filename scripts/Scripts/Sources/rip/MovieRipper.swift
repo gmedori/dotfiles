@@ -6,6 +6,7 @@ import Foundation
 struct MovieRipper: Sendable {
 	/// The MakeMKV that reads and rips the disc.
 	var makeMKV: MakeMKV
+
 	/// The library the movie is filed into.
 	var library: Library
 

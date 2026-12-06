@@ -2,6 +2,7 @@
 struct RobotLine: Hashable, Sendable {
 	/// What the line reports, like `TINFO` for a title's attribute or `MSG` for a message.
 	var kind: String
+
 	/// The comma-separated values after the kind, with the quotes and escapes taken out of strings.
 	var fields: [String]
 

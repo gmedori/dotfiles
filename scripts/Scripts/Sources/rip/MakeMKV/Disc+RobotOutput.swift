@@ -48,16 +48,22 @@ extension Disc {
 	enum Attribute {
 		/// The name of a disc or title.
 		static let name = 2
+
 		/// The number of chapters in a title.
 		static let chapterCount = 8
+
 		/// How long a title plays, as `h:mm:ss`.
 		static let duration = 9
+
 		/// The size of the file a title makes, in bytes.
 		static let diskSizeBytes = 11
+
 		/// The file on the disc a title comes from.
 		static let sourceFileName = 16
+
 		/// The name of the file MakeMKV rips a title to.
 		static let outputFileName = 27
+
 		/// The name of the disc's volume.
 		static let volumeName = 32
 	}

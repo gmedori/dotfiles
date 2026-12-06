@@ -4,8 +4,10 @@ import ArgumentParser
 struct Extra: Hashable, Sendable {
 	/// The title's number, as `rip info` shows it.
 	var titleNumber: Int
+
 	/// What kind of extra the title is, which decides the suffix Jellyfin reads.
 	var kind: Kind
+
 	/// The name Jellyfin shows for the extra, or `nil` to name it for its title number.
 	var name: String? = nil
 

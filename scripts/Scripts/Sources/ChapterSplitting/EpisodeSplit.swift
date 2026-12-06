@@ -5,8 +5,10 @@ import Subprocess
 public struct EpisodeSplit: Hashable, Sendable {
 	/// The chapter the first episode starts at, counted from 1.
 	public var firstChapter: UInt
+
 	/// The number of chapters in each episode.
 	public var chaptersPerEpisode: UInt
+
 	/// The number of episodes to make.
 	public var episodeCount: UInt
 
@@ -61,6 +63,7 @@ extension EpisodeSplit {
 	public struct EpisodeFile: Hashable, Sendable {
 		/// The name mkvmerge gives the file.
 		public var intermediateName: String
+
 		/// The name the file takes for its episode.
 		public var episodeName: String
 	}

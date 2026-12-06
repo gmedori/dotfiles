@@ -5,6 +5,7 @@ import Foundation
 struct MoviePlan: Hashable, Sendable {
 	/// The movie's folder in the library, named for the movie.
 	var folder: URL
+
 	/// The titles to rip, the feature first and then the extras in the order they were given.
 	var files: [PlannedFile]
 
@@ -50,6 +51,7 @@ extension MoviePlan {
 	struct PlannedFile: Hashable, Sendable {
 		/// The title on the disc.
 		var title: Disc.Title
+
 		/// The name of the title's file in the movie's folder.
 		var fileName: String
 	}
