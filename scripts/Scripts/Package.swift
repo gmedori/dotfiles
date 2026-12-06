@@ -153,6 +153,11 @@ let package = Package(
 			swiftSettings: swiftSettings,
 		),
 		.testTarget(
+			name: "ChapterSplittingTests",
+			dependencies: ["ChapterSplitting"],
+			swiftSettings: swiftSettings,
+		),
+		.testTarget(
 			name: "CommandKitTests",
 			dependencies: ["CommandKit"],
 			swiftSettings: swiftSettings,
