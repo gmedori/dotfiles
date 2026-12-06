@@ -146,6 +146,7 @@ struct `Movie ripper` {
 			"Movies/Trolls (2016)",
 			"Movies/Trolls (2016)/Poppy's Party-featurette.mkv",
 			"Movies/Trolls (2016)/Trolls (2016).mkv",
+			"TV Shows",
 		]
 		try expectNoDifference(library.contents(), expected)
 
@@ -175,6 +176,7 @@ struct `Movie ripper` {
 			"Movies/Trolls (2016)",
 			"Movies/Trolls (2016)/Trolls (2016).mkv",
 			"Movies/Trolls (2016)/Trolls Holiday-short.mkv",
+			"TV Shows",
 		]
 		try expectNoDifference(library.contents(), expected)
 	}

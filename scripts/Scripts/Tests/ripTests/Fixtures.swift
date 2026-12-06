@@ -78,7 +78,7 @@ struct StandInMakeMKV {
 	}
 }
 
-/// A library in a temporary folder, with empty `Movies` and `Inbox` folders.
+/// A library in a temporary folder, with empty `Movies`, `TV Shows`, and `Inbox` folders.
 struct TemporaryLibrary {
 	/// The library.
 	let library: Library
@@ -88,7 +88,7 @@ struct TemporaryLibrary {
 			.temporaryDirectory
 			.appending(path: "rip-library-\(UUID().uuidString)", directoryHint: .isDirectory)
 		self.library = Library(root: root)
-		for folder in [library.moviesFolder, library.inbox] {
+		for folder in [library.moviesFolder, library.tvShowsFolder, library.inbox] {
 			try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 		}
 	}

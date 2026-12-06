@@ -133,6 +133,7 @@ let package = Package(
 			name: "rip",
 			dependencies: [
 				.product(name: "ArgumentParser", package: "swift-argument-parser"),
+				"ChapterSplitting",
 				"CommandKit",
 			],
 			swiftSettings: swiftSettings,
@@ -174,6 +175,7 @@ let package = Package(
 			name: "ripTests",
 			dependencies: [
 				"rip",
+				"ChapterSplitting",
 				"CommandKit",
 				.product(name: "CustomDump", package: "swift-custom-dump"),
 			],

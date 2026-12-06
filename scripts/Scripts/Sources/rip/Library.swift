@@ -10,6 +10,11 @@ struct Library: Sendable {
 		root.appending(path: "Movies", directoryHint: .isDirectory)
 	}
 
+	/// The folder that holds a folder for each TV show, with a folder for each season inside it.
+	var tvShowsFolder: URL {
+		root.appending(path: "TV Shows", directoryHint: .isDirectory)
+	}
+
 	/// The folder that holds rips until they're filed. It's on the same volume as the rest of the library, so
 	/// filing a rip is a rename.
 	var inbox: URL {

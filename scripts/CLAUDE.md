@@ -28,8 +28,8 @@ vault's submit-pr skill reads the JSON it prints, as its help says, so keep
 the two in step. `table` draws tab-separated rows from standard input with
 box-drawing characters, and the vault's commit skill uses it to show each
 commit's files. `rip` lists the titles on the disc in lucario's drive and rips
-movies into the Jellyfin library on Gyarados, with the `makemkvcon` inside
-MakeMKV's app.
+movies and TV episodes into the Jellyfin library on Gyarados, with the
+`makemkvcon` inside MakeMKV's app.
 
 There is no root `Package.swift`. Run SwiftPM commands against the relevant
 package directory.
@@ -51,8 +51,8 @@ package directory.
   `gh`, `tableTests` covers how `table` reads and draws rows,
   `ChapterSplittingTests` covers the chapters a split starts episodes at and
   the names it gives them, `ripTests` covers how `rip` reads `makemkvcon`'s
-  output, saved from real discs, and how `rip movie` rips and files a movie,
-  against a stand-in `makemkvcon`, and `CommandKitTests` covers
+  output, saved from real discs, and how `rip movie` and `rip tv` rip and file
+  a disc's titles, against a stand-in `makemkvcon`, and `CommandKitTests` covers
   `GitHubCLI`. Run them with `mise exec -- swift test --package-path Scripts`.
   `EscapeTests` covers `Escape`'s colored text and loading loops, and runs
   with `mise exec -- swift test --package-path Escape`.
