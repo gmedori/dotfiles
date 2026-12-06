@@ -6,10 +6,10 @@ struct Movie: AsyncParsableCommand {
 	static let configuration = CommandConfiguration(
 		abstract: "Rips a movie into the library.",
 		discussion: """
-			The feature is ripped to Movies/<name>/<name>.mkv, and each extra beside it, \
-			named with the suffix Jellyfin reads for its kind. Titles are ripped into the \
-			library's Inbox folder first and moved into place once they're all done. \
-			Nothing is ripped when a file is already where one would go.
+			The feature is ripped to Movies/<name>/<name>.mkv, and each extra beside the \
+			feature, named with the suffix Jellyfin reads for the extra's kind. Titles are \
+			ripped into the library's Inbox folder first and moved into place once every \
+			title is done. Nothing is ripped when a file is already where a rip would go.
 
 			  rip movie "How to Train Your Dragon (2010)" --extra "5:featurette:How to Draw a Dragon"
 			""",
@@ -18,15 +18,15 @@ struct Movie: AsyncParsableCommand {
 	@Argument(help: "The movie's title and year, like \"Trolls (2016)\"")
 	var name: String
 
-	@Option(help: "The title to rip as the feature, as `rip info` numbers it. Defaults to the longest title.")
+	@Option(help: "The number `rip info` shows for the title to rip as the feature. Defaults to the longest title.")
 	var title: Int?
 
 	@Option(
 		name: .customLong("extra"),
 		help: ArgumentHelp(
 			"""
-			A title to rip as an extra, with the kind of extra it is and the name Jellyfin shows for it. Without \
-			a name, it's named for its title number. Kinds: \(Extra.Kind.allCases.map(\.rawValue).joined(separator: ", ")).
+			A title to rip as an extra, with the extra's kind and the name Jellyfin shows. An extra without a \
+			name is named for the title's number. Kinds: \(Extra.Kind.allCases.map(\.rawValue).joined(separator: ", ")).
 			""",
 			valueName: "number:kind[:name]",
 		),

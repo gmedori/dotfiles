@@ -9,16 +9,16 @@ struct TVShow: AsyncParsableCommand {
 		abstract: "Rips a TV disc's episodes into the library.",
 		discussion: """
 			Each episode is ripped to TV Shows/<show>/Season NN/<show> - SNNENN.mkv, numbered \
-			from --episode. The show's folder for the season is used whatever its name, and \
-			a new one is named with --season-name when the show has none. Titles are ripped \
-			into the library's Inbox folder first and moved into place once they're all \
-			done. Nothing is ripped when a file is already where one would go.
+			from --episode. An existing folder for the season is used whatever the folder's \
+			name, and a new season folder is named with --season-name. Titles are ripped \
+			into the library's Inbox folder first and moved into place once every title is \
+			done. Nothing is ripped when a file is already where an episode would go.
 
-			Each title is ripped as an episode, in order, unless --titles picks them.
+			Every title is ripped as an episode, in order, unless --titles picks which titles to rip.
 
 			  rip tv Pokemon --season 4 --episode 1 --titles 2,3,4,5
 
-			To split one long title into episodes at its chapters instead, as \
+			To split one long title into episodes at the title's chapters instead, as \
 			chapter-splitter does, pass --split-first, --split-step, and --split-count. \
 			The longest title is split unless --split-title picks another. Once the \
 			episodes are filed, the rip of the whole title, and of any chapters before \
@@ -34,7 +34,7 @@ struct TVShow: AsyncParsableCommand {
 	@Option(help: "The season's number")
 	var season: UInt
 
-	@Option(help: "The name a new folder for the season gets after its number, like \"Johto League Champions\"")
+	@Option(help: "The name a new season folder gets after the season's number, like \"Johto League Champions\"")
 	var seasonName: String?
 
 	@Option(help: "The number of the disc's first episode")
@@ -42,14 +42,14 @@ struct TVShow: AsyncParsableCommand {
 
 	@Option(
 		help: ArgumentHelp(
-			"The titles to rip as episodes, in order, as `rip info` numbers them. Defaults to every title.",
+			"The numbers `rip info` shows for the titles to rip as episodes, in order. Defaults to every title.",
 			valueName: "numbers",
 		),
 		transform: Self.titleNumbers,
 	)
 	var titles: [Int] = []
 
-	@Option(help: "The title to split into episodes, as `rip info` numbers it. Defaults to the longest title.")
+	@Option(help: "The number `rip info` shows for the title to split into episodes. Defaults to the longest title.")
 	var splitTitle: Int?
 
 	@Option(help: "The chapter the first episode starts at, counted from 1")
@@ -76,7 +76,7 @@ struct TVShow: AsyncParsableCommand {
 		guard isSplitting else { return }
 		guard titles.isEmpty else {
 			throw ValidationError(
-				"--titles rips each episode from its own title, so it can't go with the --split options."
+				"--titles can't go with the --split options, since --titles rips each episode from a separate title."
 			)
 		}
 		guard split != nil else {

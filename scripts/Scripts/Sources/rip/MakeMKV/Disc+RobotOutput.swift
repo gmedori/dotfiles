@@ -89,7 +89,7 @@ extension Disc.Title {
 			throw RuntimeError("MakeMKV didn't report the size of title \(number).")
 		}
 		guard let outputFileName = attributes[Disc.Attribute.outputFileName] else {
-			throw RuntimeError("MakeMKV didn't report the file it would rip title \(number) to.")
+			throw RuntimeError("MakeMKV didn't report which file title \(number) would be ripped to.")
 		}
 
 		self.number = number

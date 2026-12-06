@@ -55,7 +55,7 @@ struct Ripper: Sendable {
 		let contents = (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
 		guard contents.isEmpty else {
 			throw RuntimeError(
-				"\(folder.path(percentEncoded: false)) still has files from an earlier rip. Move or delete them first."
+				"\(folder.path(percentEncoded: false)) still has files from an earlier rip. Move or delete those files first."
 			)
 		}
 
@@ -98,7 +98,7 @@ struct Ripper: Sendable {
 	func removeStagingFolder(_ folder: URL) throws {
 		let contents = try FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))
 		guard contents.isEmpty else {
-			let message = "⚠️ Left \(folder.path(percentEncoded: false)) in place, since other files are still in it."
+			let message = "⚠️ Left \(folder.path(percentEncoded: false)) in the inbox, since the folder still holds other files."
 			print(message.colorized(foreground: .yellow))
 			return
 		}

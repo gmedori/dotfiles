@@ -14,7 +14,7 @@ struct MoviePlan: Hashable, Sendable {
 	/// when a title number is missing from the disc or given twice.
 	init(movie name: String, disc: Disc, featureNumber: Int?, extras: [Extra], library: Library) throws {
 		guard name.wholeMatch(of: #/.+ \(\d{4}\)/#) != nil, !name.contains("/") else {
-			throw RuntimeError("The movie's name has to be its title and year, like \"Trolls (2016)\".")
+			throw RuntimeError("The movie's name has to be a title and year, like \"Trolls (2016)\".")
 		}
 
 		let feature: Disc.Title

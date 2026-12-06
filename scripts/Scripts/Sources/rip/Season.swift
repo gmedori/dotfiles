@@ -32,10 +32,12 @@ struct Season: Hashable, Sendable {
 	/// since each one names a folder.
 	init(show: String, number: UInt, name: String? = nil) throws {
 		guard !show.isEmpty, !show.contains("/") else {
-			throw RuntimeError("The show's name can't be empty or have a /, since it names the show's folder.")
+			throw RuntimeError("The show's name can't be empty or have a /, since the show's folder has the same name.")
 		}
 		guard name.map({ !$0.isEmpty && !$0.contains("/") }) ?? true else {
-			throw RuntimeError("The season's name can't be empty or have a /, since it names the season's folder.")
+			throw RuntimeError(
+				"The season's name can't be empty or have a /, since the season's folder has the same name."
+			)
 		}
 
 		self.show = show

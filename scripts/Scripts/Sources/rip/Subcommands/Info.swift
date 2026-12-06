@@ -8,12 +8,12 @@ struct Info: AsyncParsableCommand {
 	static let configuration = CommandConfiguration(
 		abstract: "Lists the titles on the disc in the drive.",
 		discussion: """
-			Each title shows its number, how long it plays, the size of the file MakeMKV \
-			makes from it, its number of chapters, and the file on the disc it comes from. \
-			The longest title is marked, since it's usually a movie's feature. Titles \
-			shorter than \(MakeMKV.minimumTitleSeconds) seconds are \
-			left out. `rip` always asks MakeMKV for that same minimum, so a title keeps \
-			its number from one run to the next.
+			Each row shows a title's number, length, number of chapters, the size of the \
+			file MakeMKV makes from the title, and the source file on the disc. The \
+			longest title is marked, since a movie's feature is usually the longest. \
+			Titles shorter than \(MakeMKV.minimumTitleSeconds) seconds are left out. `rip` \
+			always asks MakeMKV for that same minimum, so a title has the same number from \
+			one run to the next.
 			""",
 	)
 

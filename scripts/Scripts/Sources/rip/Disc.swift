@@ -16,7 +16,7 @@ struct Disc: Hashable, Sendable {
 	/// Title `number`, or an error saying the disc has no such title.
 	func title(_ number: Int) throws -> Title {
 		guard let title = titles.first(where: { $0.number == number }) else {
-			throw RuntimeError("\(name) has no title \(number). Run `rip info` to list its titles.")
+			throw RuntimeError("\(name) has no title \(number). Run `rip info` to list the disc's titles.")
 		}
 
 		return title
