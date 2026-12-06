@@ -46,6 +46,12 @@ struct ChapterSplitter: AsyncParsableCommand {
 		EpisodeSplit(firstChapter: firstChapter, chaptersPerEpisode: chapterStep, episodeCount: numberOfEpisodes)
 	}
 
+	func validate() throws {
+		guard chapterStep > 0 else {
+			throw ValidationError("--step has to be at least 1.")
+		}
+	}
+
 	func run() async throws {
 		guard FileManager.default.fileExists(atPath: inputFile) else {
 			print("Could not find file: \(inputFile)".colorized(foreground: .red))
