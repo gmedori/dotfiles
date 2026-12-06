@@ -14,7 +14,7 @@ is organized as two sibling SwiftPM packages:
   run other commands, either raw through `Subprocess` or through a wrapper like
   `GitHubCLI` for `gh`. Its `ChapterSplitting` library target splits one long
   title into episodes at its chapters with `mkvmerge` and names the files, for
-  `chapter-splitter`.
+  `chapter-splitter` and `rip`.
 
 `Scripts` currently builds `iosd`, `chapter-splitter`, `github-permalink`,
 `notify`, `pr-watch`, `tp`, `ths`, `is-work-mac`, `pr-draft`, `table`, and
@@ -52,8 +52,8 @@ package directory.
   `ChapterSplittingTests` covers the chapters a split starts episodes at and
   the names it gives them, `ripTests` covers how `rip` reads `makemkvcon`'s
   output, saved from real discs, and how `rip movie` and `rip tv` rip and file
-  a disc's titles, against a stand-in `makemkvcon`, and `CommandKitTests` covers
-  `GitHubCLI`. Run them with `mise exec -- swift test --package-path Scripts`.
+  a disc's titles, against stand-ins for `makemkvcon` and `mkvmerge`, and
+  `CommandKitTests` covers `GitHubCLI`. Run them with `mise exec -- swift test --package-path Scripts`.
   `EscapeTests` covers `Escape`'s colored text and loading loops, and runs
   with `mise exec -- swift test --package-path Escape`.
 - Style: the Swift style guide, enforced by SwiftFormat and SwiftLint as

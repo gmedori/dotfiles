@@ -1,7 +1,6 @@
 import ChapterSplitting
 import CommandKit
 import Foundation
-import System
 
 extension Ripper {
 	/// Rips titles `titleNumbers` as episodes of `season`, numbered from `firstEpisode`, and files them in the
@@ -46,27 +45,30 @@ extension Ripper {
 		try checkDestinations(destinations)
 		let staging = try makeStagingFolder(for: disc)
 
-		let episodeCount = plan.episodeFiles.count
-		let rippedFile = try await rip(
-			plan.title,
-			into: staging,
-			purpose: "to split into \(episodeCount) \(episodeCount == 1 ? "episode" : "episodes")",
-		)
-		print("Splitting it at chapters \(plan.split.chapterList)")
-		let succeeded = try await plan.split.split(
-			fileAtPath: rippedFile.path(percentEncoded: false),
-			in: FilePath(staging.path(percentEncoded: false)),
-			mkvmerge: mkvmerge,
-		)
+		let episodeCount = "\(plan.episodeFiles.count) \(plan.episodeFiles.count == 1 ? "episode" : "episodes")"
+		let rippedFile = try await rip(plan.title, into: staging, purpose: "to split into \(episodeCount)")
+
+		let split = plan.split
+		let chapters = "\(split.chaptersPerEpisode) chapters, from chapter \(split.firstChapter)"
+		print("Splitting title \(plan.title.number) into \(episodeCount) of \(chapters)")
+		var writingFileNumber: UInt = 1
+		try await mkvMerge.split(rippedFile, at: split, in: staging) { progress in
+			if progress.fileNumber != writingFileNumber {
+				// mkvmerge starts the next file only once it has written the one before.
+				Self.showWrittenEpisode(plan.episodeFile(numbered: writingFileNumber))
+				writingFileNumber = progress.fileNumber
+			}
+			let fileDescription = plan.episodeFile(numbered: progress.fileNumber)?.episodeName
+				?? "The chapters before chapter \(split.firstChapter)"
+			Self.showProgress("  \(fileDescription)", status: "\(Self.percentage(progress.fraction)) of the split")
+		}
+		Self.showWrittenEpisode(plan.episodeFile(numbered: writingFileNumber))
 		let splitFiles = plan.episodeFiles.map { file in
 			staging.appending(path: file.intermediateName, directoryHint: .notDirectory)
 		}
-		guard
-			succeeded,
-			splitFiles.allSatisfy({ FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) })
-		else {
+		guard splitFiles.allSatisfy({ FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }) else {
 			throw RuntimeError(
-				"mkvmerge failed to split \(rippedFile.path(percentEncoded: false)). The rip is still there."
+				"mkvmerge didn't make every episode from \(rippedFile.path(percentEncoded: false)). The rip is still there."
 			)
 		}
 
@@ -79,5 +81,18 @@ extension Ripper {
 			}
 		}
 		try removeStagingFolder(staging)
+	}
+}
+
+// MARK: - Private Helpers
+
+extension Ripper {
+	/// Replaces the current line with a line for `episodeFile`, once mkvmerge has written it. Clears the line, and
+	/// shows nothing in its place, when the file mkvmerge wrote isn't an episode.
+	private static func showWrittenEpisode(_ episodeFile: EpisodeSplit.EpisodeFile?) {
+		Terminal.clearLine()
+		if let episodeFile {
+			print("  \(episodeFile.episodeName)  ✅")
+		}
 	}
 }

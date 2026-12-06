@@ -247,6 +247,10 @@ struct `Split plan` {
 			plan.episodeFiles.map(\.episodeName),
 			["Pokemon - S04E01.mkv", "Pokemon - S04E02.mkv", "Pokemon - S04E03.mkv", "Pokemon - S04E04.mkv"],
 		)
+		#expect(plan.episodeFile(numbered: 1) == nil)
+		#expect(plan.episodeFile(numbered: 2)?.episodeName == "Pokemon - S04E01.mkv")
+		#expect(plan.episodeFile(numbered: 5)?.episodeName == "Pokemon - S04E04.mkv")
+		#expect(plan.episodeFile(numbered: 6) == nil)
 	}
 
 	@Test
@@ -309,7 +313,11 @@ struct `TV split ripper` {
 	@Test
 	func `splits the title, files the episodes, and deletes the rest`() async throws {
 		let mkvmerge = try StandInMKVMerge()
-		let ripper = Ripper(makeMKV: makemkvcon.makeMKV, library: library.library, mkvmerge: mkvmerge.executable)
+		let ripper = Ripper(
+			makeMKV: makemkvcon.makeMKV,
+			library: library.library,
+			mkvMerge: MKVMerge(executable: mkvmerge.executable),
+		)
 		let split = EpisodeSplit(firstChapter: 2, chaptersPerEpisode: 4, episodeCount: 4)
 		try await ripper.rip(episodesOf: season, firstEpisode: 1, splitting: nil, at: split)
 
@@ -330,14 +338,18 @@ struct `TV split ripper` {
 			.inbox
 			.appending(path: "Pokemon Johto League Champions/Pokemon_t00.mkv")
 			.path(percentEncoded: false)
-		let expectedCalls = ["-o output-%03d.mkv --split chapters:2,6,10,14 \(rippedFile)"]
+		let expectedCalls = ["--gui-mode -o output-%03d.mkv --split chapters:2,6,10,14 \(rippedFile)"]
 		try expectNoDifference(mkvmerge.calls(), expectedCalls)
 	}
 
 	@Test
 	func `keeps the rip and files nothing when mkvmerge fails`() async throws {
 		let mkvmerge = try StandInMKVMerge(status: 2)
-		let ripper = Ripper(makeMKV: makemkvcon.makeMKV, library: library.library, mkvmerge: mkvmerge.executable)
+		let ripper = Ripper(
+			makeMKV: makemkvcon.makeMKV,
+			library: library.library,
+			mkvMerge: MKVMerge(executable: mkvmerge.executable),
+		)
 		let split = EpisodeSplit(firstChapter: 1, chaptersPerEpisode: 4, episodeCount: 4)
 		await #expect(throws: (any Error).self) {
 			try await ripper.rip(episodesOf: season, firstEpisode: 1, splitting: 0, at: split)

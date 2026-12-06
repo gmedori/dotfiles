@@ -79,7 +79,8 @@ struct StandInMakeMKV {
 }
 
 /// An `mkvmerge` that records its arguments and splits a file at chapters by making an empty file for each part,
-/// numbered the way mkvmerge numbers them.
+/// numbered the way mkvmerge numbers them. It reports its progress and each file it starts the way mkvmerge does in
+/// GUI mode, and an error when it fails.
 struct StandInMKVMerge {
 	/// The folder that holds the script and the arguments it was given.
 	let directory: URL
@@ -99,18 +100,27 @@ struct StandInMKVMerge {
 			#!/bin/sh
 			dir="$(dirname "$0")"
 			echo "$@" >> "$dir/calls"
-			# The arguments are `-o output-%03d.mkv --split chapters:<list> <input>`. mkvmerge makes a file for the
-			# chapters before the first one listed, when there are any, and one starting at each chapter listed.
-			list="${4#chapters:}"
+			# The arguments are `--gui-mode -o output-%03d.mkv --split chapters:<list> <input>`. mkvmerge makes a
+			# file for the chapters before the first one listed, when there are any, and one starting at each
+			# chapter listed.
+			list="${5#chapters:}"
 			count="$(echo "$list" | tr ',' '\\n' | wc -l)"
 			if [ "${list%%,*}" -gt 1 ]; then
 				count=$((count + 1))
 			fi
 			number=1
 			while [ "$number" -le "$count" ]; do
+				if [ "$number" -gt 1 ]; then
+					echo "#GUI#splitting_before_timestamp 00:00:0$number.000000000"
+				fi
+				echo "The file '$(printf 'output-%03d.mkv' "$number")' has been opened for writing."
 				touch "$(printf 'output-%03d.mkv' "$number")"
+				echo "#GUI#progress $((number * 100 / count))%"
 				number=$((number + 1))
 			done
+			if [ \(status) -ne 0 ]; then
+				echo "#GUI#error The file '$6' could not be opened for reading."
+			fi
 			exit \(status)
 			"""
 		.write(to: script, atomically: true, encoding: .utf8)

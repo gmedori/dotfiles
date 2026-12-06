@@ -51,4 +51,11 @@ struct SplitPlan: Hashable, Sendable {
 		self.folder = try season.folder(in: library)
 		self.episodeFiles = split.episodeFiles(startingAt: firstEpisode, namedBy: season.episodeNameFormat)
 	}
+
+	/// The episode that mkvmerge writes as file `fileNumber`, counted from 1, or `nil` when that file isn't an
+	/// episode, like the one with the chapters before the first episode.
+	func episodeFile(numbered fileNumber: UInt) -> EpisodeSplit.EpisodeFile? {
+		let name = EpisodeSplit.intermediateFileName(fileNumber)
+		return episodeFiles.first { $0.intermediateName == name }
+	}
 }

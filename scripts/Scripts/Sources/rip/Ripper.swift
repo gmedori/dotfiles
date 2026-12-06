@@ -11,7 +11,7 @@ struct Ripper: Sendable {
 	var library: Library
 
 	/// The mkvmerge that splits a title into episodes.
-	var mkvmerge: Executable = .name("mkvmerge")
+	var mkvMerge = MKVMerge()
 
 	/// Throws unless each of `folders` is there, which they aren't when the library's drive isn't mounted.
 	func checkLibrary(has folders: [URL]) throws {
@@ -67,20 +67,19 @@ struct Ripper: Sendable {
 	/// ends the line that shows the rip, as in "Ripping title 1 (1:32:26) as Trolls (2016).mkv".
 	func rip(_ title: Disc.Title, into folder: URL, purpose: String) async throws -> URL {
 		let duration = title.duration.formatted(.time(pattern: .hourMinuteSecond))
-		let label = "Ripping title \(title.number) (\(duration)) \(purpose)"
+		let description = "title \(title.number) (\(duration)) \(purpose)"
 		var shownStatus: String? = nil
 		let rippedFile = try await makeMKV.rip(title, into: folder) { progress in
-			let percent = "\(Int(progress.fraction * Self.percentScale))%"
-			let status = [progress.operation, percent].compactMap(\.self).joined(separator: " ")
+			let status = [progress.operation, Self.percentage(progress.fraction)]
+				.compactMap(\.self)
+				.joined(separator: " ")
 			guard status != shownStatus else { return }
 
 			shownStatus = status
-			Terminal.clearLine()
-			Terminal.echo("\(label)  \(status)")
-			fflush(stdout)
+			Self.showProgress("Ripping \(description)", status: status)
 		}
 		Terminal.clearLine()
-		print("\(label)  ✅")
+		print("Ripping \(description)  ✅")
 		return rippedFile
 	}
 
@@ -111,6 +110,18 @@ struct Ripper: Sendable {
 extension Ripper {
 	/// The number a fraction is multiplied by to make a percentage.
 	private static let percentScale = 100.0
+
+	/// `fraction`, from 0 to 1, as a whole percentage like "45%".
+	static func percentage(_ fraction: Double) -> String {
+		"\(Int(fraction * percentScale))%"
+	}
+
+	/// Replaces the current line with `label`, followed by `status`, to show how far along a step is.
+	static func showProgress(_ label: String, status: String) {
+		Terminal.clearLine()
+		Terminal.echo("\(label)  \(status)")
+		fflush(stdout)
+	}
 
 	/// Whether there's a folder at `url`.
 	static func isFolder(_ url: URL) -> Bool {
