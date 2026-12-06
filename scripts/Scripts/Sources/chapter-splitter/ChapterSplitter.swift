@@ -1,7 +1,6 @@
 import ArgumentParser
 import Escape
 import Foundation
-import Subprocess
 
 @main
 struct ChapterSplitter: AsyncParsableCommand {
@@ -41,15 +40,9 @@ struct ChapterSplitter: AsyncParsableCommand {
 	)
 	var startingEpisodeNumber: UInt
 
-	/// The chapters to split on, as comma-separated values ready for mkvmerge's `--split chapters:`.
-	var chapterSplits: String {
-		var splits: [UInt] = []
-		var chapterCursor = firstChapter
-		while splits.count < numberOfEpisodes {
-			splits.append(chapterCursor)
-			chapterCursor += chapterStep
-		}
-		return splits.map(String.init(_:)).joined(separator: ",")
+	/// The split the options describe.
+	private var split: EpisodeSplit {
+		EpisodeSplit(firstChapter: firstChapter, chaptersPerEpisode: chapterStep, episodeCount: numberOfEpisodes)
 	}
 
 	func run() async throws {
@@ -58,19 +51,10 @@ struct ChapterSplitter: AsyncParsableCommand {
 			Self.exit(withError: ExitCode.failure)
 		}
 
-		print("Splitting input file on the following chapters: \(chapterSplits, foreground: .cyan)")
+		print("Splitting input file on the following chapters: \(split.chapterList, foreground: .cyan)")
 
 		print("Running mkvmerge...")
-		let mkvmergeOutputFormat = "output-%03d.mkv"
-		let result = try await Subprocess.run(
-			.name("mkvmerge"),
-			arguments: ["-o", mkvmergeOutputFormat, "--split", "chapters:\(chapterSplits)", inputFile],
-			input: .standardInput,
-			output: .currentStandardOutput,
-			error: .currentStandardError,
-		)
-
-		guard result.terminationStatus.isSuccess else {
+		guard try await split.split(fileAtPath: inputFile) else {
 			print("❌ Failed to split file with mkvmerge".colorized(foreground: .red))
 			Self.exit(withError: ExitCode.failure)
 		}
@@ -78,41 +62,23 @@ struct ChapterSplitter: AsyncParsableCommand {
 		print("✅ Successfully ran mkvmerge; renaming intermediate files...".colorized(foreground: .green))
 
 		var renameFailures: [RenameFailure] = []
-		for fileNumber in 1 ... numberOfEpisodes {
-			let episodeNumber = startingEpisodeNumber + fileNumber - 1
-			let integerLength = episodeNumber <= 100 ? 2 : 4
-
-			// mkvmerge pads the numbers of the files it splits into to three digits, as
-			// `mkvmergeOutputFormat` asks.
-			let formattedIntermediateFileNumber = fileNumber.formatted(
-				.number
-					.precision(.integerLength(3))
-					.grouping(.never)
-			)
-			let intermediateTitle = "output-\(formattedIntermediateFileNumber).mkv"
-
-			let formattedOutputNumber = episodeNumber.formatted(
-				.number
-					.precision(.integerLength(integerLength))
-					.grouping(.never)
-			)
-			let episodeTitle = outputFileFormat.replacingOccurrences(of: "%n", with: formattedOutputNumber)
-			Terminal.echo("Renaming \(intermediateTitle) to \(episodeTitle)... ")
+		let files = split.episodeFiles(startingAt: startingEpisodeNumber, namedBy: EpisodeNameFormat(outputFileFormat))
+		for file in files {
+			Terminal.echo("Renaming \(file.intermediateName) to \(file.episodeName)... ")
 			do {
-				try FileManager.default.moveItem(atPath: intermediateTitle, toPath: episodeTitle)
+				try FileManager.default.moveItem(atPath: file.intermediateName, toPath: file.episodeName)
 				print("✅")
 			} catch {
-				renameFailures.append(
-					RenameFailure(intermediateTitle: intermediateTitle, episodeTitle: episodeTitle, error: error)
-				)
+				renameFailures.append(RenameFailure(file: file, error: error))
 				print("❌")
 			}
 		}
 
 		guard renameFailures.isEmpty else {
 			for failure in renameFailures {
+				let file = failure.file
 				print(
-					"❌ Failed to rename \(failure.intermediateTitle) to \(failure.episodeTitle): \(String(describing: failure.error))"
+					"❌ Failed to rename \(file.intermediateName) to \(file.episodeName): \(String(describing: failure.error))"
 				)
 			}
 			Self.exit(withError: ExitCode.failure)
@@ -127,10 +93,8 @@ struct ChapterSplitter: AsyncParsableCommand {
 extension ChapterSplitter {
 	/// A file from mkvmerge that couldn't be renamed for its episode.
 	struct RenameFailure {
-		/// The name mkvmerge gave the file.
-		var intermediateTitle: String
-		/// The name the episode's file should have had.
-		var episodeTitle: String
+		/// The file, with the name mkvmerge gave it and the name it should have had.
+		var file: EpisodeSplit.EpisodeFile
 		/// Why the rename failed.
 		var error: any Error
 	}
