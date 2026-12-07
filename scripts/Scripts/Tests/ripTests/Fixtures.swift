@@ -6,8 +6,9 @@ import Testing
 
 /// A `makemkvcon` that records its arguments. For `info`, it prints set output and exits with a set status. For
 /// `mkv`, it reports the progress of two operations and makes an empty file with the name that output gives the title.
-/// Beside it are a `pgrep` that finds MakeMKV's app only once `openApp()` is called, and a `drutil` that records its
-/// arguments.
+/// Beside it are a `pgrep` that finds MakeMKV's app only once `openApp()` is called, a `drutil` whose `status`
+/// lists a disc at `/dev/disk6` until `emptyDrive()` is called, and a `diskutil`. The `drutil` and `diskutil` record
+/// their arguments.
 struct StandInMakeMKV {
 	/// The folder that holds the script, its output, and the arguments it was given.
 	let directory: URL
@@ -18,6 +19,7 @@ struct StandInMakeMKV {
 			executable: .path(FilePath(directory.appending(path: "makemkvcon").path(percentEncoded: false))),
 			pgrep: .path(FilePath(directory.appending(path: "pgrep").path(percentEncoded: false))),
 			drutil: .path(FilePath(directory.appending(path: "drutil").path(percentEncoded: false))),
+			diskutil: .path(FilePath(directory.appending(path: "diskutil").path(percentEncoded: false))),
 		)
 	}
 
@@ -73,10 +75,19 @@ struct StandInMakeMKV {
 		.write(to: directory.appending(path: "pgrep"), atomically: true, encoding: .utf8)
 		try """
 			#!/bin/sh
-			echo "$@" >> "$(dirname "$0")/drutil-calls"
+			dir="$(dirname "$0")"
+			echo "$@" >> "$dir/drutil-calls"
+			if [ "$1" = status ] && [ ! -e "$dir/empty-drive" ]; then
+				echo '           Type: DVD-ROM              Name: /dev/disk6'
+			fi
 			"""
 		.write(to: directory.appending(path: "drutil"), atomically: true, encoding: .utf8)
-		for name in ["makemkvcon", "pgrep", "drutil"] {
+		try """
+			#!/bin/sh
+			echo "$@" >> "$(dirname "$0")/diskutil-calls"
+			"""
+		.write(to: directory.appending(path: "diskutil"), atomically: true, encoding: .utf8)
+		for name in ["makemkvcon", "pgrep", "drutil", "diskutil"] {
 			try FileManager.default.setAttributes(
 				[.posixPermissions: 0o755],
 				ofItemAtPath: directory.appending(path: name).path(percentEncoded: false),
@@ -112,9 +123,24 @@ struct StandInMakeMKV {
 		try "".write(to: directory.appending(path: "app-open"), atomically: true, encoding: .utf8)
 	}
 
+	/// Makes the stand-in `drutil` list no disc in the drive.
+	func emptyDrive() throws {
+		try "".write(to: directory.appending(path: "empty-drive"), atomically: true, encoding: .utf8)
+	}
+
 	/// The arguments of every run of the stand-in `drutil`, in order.
 	func drutilCalls() throws -> [String] {
-		let calls = directory.appending(path: "drutil-calls")
+		try toolCalls("drutil-calls")
+	}
+
+	/// The arguments of every run of the stand-in `diskutil`, in order.
+	func diskutilCalls() throws -> [String] {
+		try toolCalls("diskutil-calls")
+	}
+
+	/// The lines of the file `name` that a stand-in writes its arguments to, or none when the stand-in hasn't run.
+	private func toolCalls(_ name: String) throws -> [String] {
+		let calls = directory.appending(path: name)
 		guard FileManager.default.fileExists(atPath: calls.path(percentEncoded: false)) else { return [] }
 
 		return try String(contentsOf: calls, encoding: .utf8).split(separator: "\n").map(String.init)

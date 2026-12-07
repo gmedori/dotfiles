@@ -160,7 +160,7 @@ struct `Movie ripper` {
 			"-r --minlength=120 --progress=-same mkv disc:0 5 \(inbox)",
 		]
 		expectNoDifference(rips, expectedRips)
-		#expect(try makemkvcon.drutilCalls() == ["eject"])
+		#expect(try makemkvcon.drutilCalls() == ["status", "eject"])
 	}
 
 	@Test

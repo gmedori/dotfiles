@@ -190,7 +190,7 @@ struct `TV ripper` {
 			"TV Shows/Pokemon/Season 04 - Johto League Champions/Pokemon - S04E03.mkv",
 		]
 		try expectNoDifference(library.contents(), expected)
-		#expect(try makemkvcon.drutilCalls() == ["eject"])
+		#expect(try makemkvcon.drutilCalls() == ["status", "eject"])
 	}
 
 	@Test

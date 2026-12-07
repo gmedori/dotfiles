@@ -92,3 +92,28 @@ struct `MakeMKV rip` {
 		expectNoDifference(got, expected)
 	}
 }
+
+struct `MakeMKV eject` {
+	let makemkvcon: StandInMakeMKV
+
+	init() throws {
+		self.makemkvcon = try StandInMakeMKV(output: "")
+	}
+
+	@Test
+	func `force-unmounts the disc that drutil lists, then ejects it`() async throws {
+		try await makemkvcon.makeMKV.ejectDisc()
+		#expect(try makemkvcon.diskutilCalls() == ["unmountDisk force /dev/disk6"])
+		#expect(try makemkvcon.drutilCalls() == ["status", "eject"])
+	}
+
+	@Test
+	func `fails when the drive has no disc`() async throws {
+		try makemkvcon.emptyDrive()
+		await #expect(throws: (any Error).self) {
+			try await makemkvcon.makeMKV.ejectDisc()
+		}
+		#expect(try makemkvcon.diskutilCalls().isEmpty)
+		#expect(try makemkvcon.drutilCalls() == ["status"])
+	}
+}
