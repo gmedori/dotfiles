@@ -168,6 +168,17 @@ set fish_color_escape yellow
 set fish_color_autosuggestion A0A0A0
 set fish_color_cancel white
 
+# Terminals on lucario get a dark blue background, badwolf's tardis blue mixed
+# into its blackestgravel, so a tab on lucario stands out from one on another
+# Mac. OSC 11 sets the terminal's background, and OSC 111 puts the theme's back
+# when the shell exits, so an ssh session to lucario doesn't leave the tint.
+if status is-interactive; and test (prompt_hostname) = lucario
+	printf '\e]11;#122936\a'
+	function __reset_lucario_background --on-event fish_exit
+		printf '\e]111\a'
+	end
+end
+
 #################################
 #	FUNCTIONS
 #################################
