@@ -1,14 +1,17 @@
 import CommandKit
 import System
 
-/// Runs `makemkvcon`, MakeMKV's command-line tool, on the first disc drive, along with the system tool that checks
-/// for MakeMKV's app.
+/// Runs `makemkvcon`, MakeMKV's command-line tool, on the first disc drive, along with the system tools that check
+/// for MakeMKV's app and eject the disc.
 struct MakeMKV: Sendable {
 	/// The `makemkvcon` to run, which is the one inside MakeMKV's app unless a test passes another.
 	var executable: Executable = .path(Self.appExecutablePath)
 
 	/// The `pgrep` that looks for MakeMKV's app, which is the system's unless a test passes another.
 	var pgrep: Executable = .path("/usr/bin/pgrep")
+
+	/// The `drutil` that ejects the disc, which is the system's unless a test passes another.
+	var drutil: Executable = .path("/usr/bin/drutil")
 
 	/// Reads the disc in the drive and the titles on it that are at least `minimumTitleSeconds` long. Throws
 	/// with MakeMKV's messages when it fails, and without reading the disc while MakeMKV's app is open.

@@ -160,6 +160,7 @@ struct `Movie ripper` {
 			"-r --minlength=120 --progress=-same mkv disc:0 5 \(inbox)",
 		]
 		expectNoDifference(rips, expectedRips)
+		#expect(try makemkvcon.drutilCalls() == ["eject"])
 	}
 
 	@Test
@@ -237,5 +238,6 @@ struct `Movie ripper` {
 		expectNoDifference(got, expected)
 		#expect(try makemkvcon.calls().count { $0.contains(" mkv ") } == 3)
 		#expect(try !library.contents().contains { $0.hasPrefix("Movies/") })
+		#expect(try makemkvcon.drutilCalls().isEmpty)
 	}
 }

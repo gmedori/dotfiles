@@ -250,6 +250,7 @@ struct `Segment split ripper` {
 			.path(percentEncoded: false)
 		let expectedCalls = ["--gui-mode -o output-%03d.mkv --split chapters:1,5,9,13,17,21,25,29 \(rippedFile)"]
 		try expectNoDifference(mkvmerge.calls(), expectedCalls)
+		#expect(try makemkvcon.drutilCalls() == ["eject"])
 	}
 
 	@Test
@@ -258,6 +259,7 @@ struct `Segment split ripper` {
 
 		#expect(try makemkvcon.calls().allSatisfy { !$0.contains(" mkv ") })
 		try expectNoDifference(library.contents(), ["Inbox", "Movies", "TV Shows"])
+		#expect(try makemkvcon.drutilCalls().isEmpty)
 	}
 
 	@Test

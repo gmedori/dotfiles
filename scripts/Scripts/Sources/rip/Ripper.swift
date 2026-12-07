@@ -89,6 +89,17 @@ struct Ripper: Sendable {
 		return try await ripShowingProgress(title, into: folder, description: description)
 	}
 
+	/// Ejects the disc once every file from the disc is filed. A disc that won't eject gets only a warning, since
+	/// the rip is done by then.
+	func ejectDisc() async {
+		do {
+			try await makeMKV.ejectDisc()
+			print("⏏️ Ejected the disc.")
+		} catch {
+			print("⚠️ Couldn't eject the disc. \(error)".colorized(foreground: .yellow))
+		}
+	}
+
 	/// Moves each of `files` to the destination at the same index in `destinations`, which are all in `folder`.
 	/// Creates `folder`, and any folder it's in, when it isn't there.
 	func file(_ files: [URL], as destinations: [URL], in folder: URL) throws {

@@ -6,7 +6,8 @@ extension Ripper {
 	/// Rips the episodes of `season` from the disc, numbered from `firstEpisode`, and files them in the season's
 	/// folder. `source` says where on the disc the episodes are. Throws when the disc's episodes don't number
 	/// `expectedEpisodeCount`, when it isn't `nil`. Nothing is ripped when a file is already where one of the
-	/// episodes would go, or when the user turns down a split proposed from a title's segments.
+	/// episodes would go, or when the user turns down a split proposed from a title's segments. The disc is ejected
+	/// once the episodes are filed.
 	func rip(
 		episodesOf season: Season,
 		firstEpisode: UInt,
@@ -69,6 +70,7 @@ extension Ripper {
 				)
 				try Self.checkEpisodeCount(plan.files.count, expected: expectedEpisodeCount)
 				try await rip(plan.files, from: disc, into: plan.folder)
+				await ejectDisc()
 			case let .split(titleNumber, split):
 				let plan = try SplitPlan(
 					season: season,
@@ -80,6 +82,7 @@ extension Ripper {
 				)
 				try Self.checkEpisodeCount(plan.episodeFiles.count, expected: expectedEpisodeCount)
 				try await rip(plan, from: disc)
+				await ejectDisc()
 			case let .segments(titleNumber):
 				let plan = try SplitPlan(
 					season: season,
@@ -97,6 +100,7 @@ extension Ripper {
 				}
 
 				try await rip(plan, from: disc)
+				await ejectDisc()
 			case .automatic:
 				let segmentEpisodeCount = disc.longestTitle.map { SplitPlan.episodeChapters(in: $0).count } ?? 0
 				try await rip(

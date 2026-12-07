@@ -6,7 +6,8 @@ import Testing
 
 /// A `makemkvcon` that records its arguments. For `info`, it prints set output and exits with a set status. For
 /// `mkv`, it reports the progress of two operations and makes an empty file with the name that output gives the title.
-/// Beside it is a `pgrep` that finds MakeMKV's app only once `openApp()` is called.
+/// Beside it are a `pgrep` that finds MakeMKV's app only once `openApp()` is called, and a `drutil` that records its
+/// arguments.
 struct StandInMakeMKV {
 	/// The folder that holds the script, its output, and the arguments it was given.
 	let directory: URL
@@ -16,6 +17,7 @@ struct StandInMakeMKV {
 		MakeMKV(
 			executable: .path(FilePath(directory.appending(path: "makemkvcon").path(percentEncoded: false))),
 			pgrep: .path(FilePath(directory.appending(path: "pgrep").path(percentEncoded: false))),
+			drutil: .path(FilePath(directory.appending(path: "drutil").path(percentEncoded: false))),
 		)
 	}
 
@@ -69,7 +71,12 @@ struct StandInMakeMKV {
 			[ -e "$(dirname "$0")/app-open" ]
 			"""
 		.write(to: directory.appending(path: "pgrep"), atomically: true, encoding: .utf8)
-		for name in ["makemkvcon", "pgrep"] {
+		try """
+			#!/bin/sh
+			echo "$@" >> "$(dirname "$0")/drutil-calls"
+			"""
+		.write(to: directory.appending(path: "drutil"), atomically: true, encoding: .utf8)
+		for name in ["makemkvcon", "pgrep", "drutil"] {
 			try FileManager.default.setAttributes(
 				[.posixPermissions: 0o755],
 				ofItemAtPath: directory.appending(path: name).path(percentEncoded: false),
@@ -103,6 +110,14 @@ struct StandInMakeMKV {
 	/// Makes the stand-in `pgrep` find MakeMKV's app.
 	func openApp() throws {
 		try "".write(to: directory.appending(path: "app-open"), atomically: true, encoding: .utf8)
+	}
+
+	/// The arguments of every run of the stand-in `drutil`, in order.
+	func drutilCalls() throws -> [String] {
+		let calls = directory.appending(path: "drutil-calls")
+		guard FileManager.default.fileExists(atPath: calls.path(percentEncoded: false)) else { return [] }
+
+		return try String(contentsOf: calls, encoding: .utf8).split(separator: "\n").map(String.init)
 	}
 }
 
