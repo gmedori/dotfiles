@@ -1,14 +1,19 @@
 import CommandKit
 import System
 
-/// Runs `makemkvcon`, MakeMKV's command-line tool, on the first disc drive.
+/// Runs `makemkvcon`, MakeMKV's command-line tool, on the first disc drive, along with the system tool that checks
+/// for MakeMKV's app.
 struct MakeMKV: Sendable {
 	/// The `makemkvcon` to run, which is the one inside MakeMKV's app unless a test passes another.
 	var executable: Executable = .path(Self.appExecutablePath)
 
+	/// The `pgrep` that looks for MakeMKV's app, which is the system's unless a test passes another.
+	var pgrep: Executable = .path("/usr/bin/pgrep")
+
 	/// Reads the disc in the drive and the titles on it that are at least `minimumTitleSeconds` long. Throws
-	/// with MakeMKV's messages when it fails.
+	/// with MakeMKV's messages when it fails, and without reading the disc while MakeMKV's app is open.
 	func discInfo() async throws -> Disc {
+		try await checkAppIsClosed()
 		let result: ExecutionResult<Void, StringOutput<Unicode.UTF8>, DiscardedOutput>
 		do {
 			result = try await Subprocess.run(

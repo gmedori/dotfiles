@@ -13,6 +13,16 @@ struct `MakeMKV disc info` {
 	}
 
 	@Test
+	func `refuses to read the disc while MakeMKV's app is open`() async throws {
+		let makemkvcon = try StandInMakeMKV(output: #"CINFO:2,0,"Hoth""#)
+		try makemkvcon.openApp()
+		await #expect(throws: (any Error).self) {
+			try await makemkvcon.makeMKV.discInfo()
+		}
+		#expect(try makemkvcon.calls().isEmpty)
+	}
+
+	@Test
 	func `reads the disc from what makemkvcon prints`() async throws {
 		let makemkvcon = try StandInMakeMKV(
 			output: """

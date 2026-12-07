@@ -6,13 +6,17 @@ import Testing
 
 /// A `makemkvcon` that records its arguments. For `info`, it prints set output and exits with a set status. For
 /// `mkv`, it reports the progress of two operations and makes an empty file with the name that output gives the title.
+/// Beside it is a `pgrep` that finds MakeMKV's app only once `openApp()` is called.
 struct StandInMakeMKV {
 	/// The folder that holds the script, its output, and the arguments it was given.
 	let directory: URL
 
 	/// A `MakeMKV` that runs this stand-in.
 	var makeMKV: MakeMKV {
-		MakeMKV(executable: .path(FilePath(directory.appending(path: "makemkvcon").path(percentEncoded: false))))
+		MakeMKV(
+			executable: .path(FilePath(directory.appending(path: "makemkvcon").path(percentEncoded: false))),
+			pgrep: .path(FilePath(directory.appending(path: "pgrep").path(percentEncoded: false))),
+		)
 	}
 
 	init(output: String, status: Int = 0) throws {
@@ -53,10 +57,17 @@ struct StandInMakeMKV {
 			echo 'MSG:5036,0,1,"Copy complete. 1 titles saved.","Copy complete. %1 titles saved.","1"'
 			"""
 		.write(to: script, atomically: true, encoding: .utf8)
-		try FileManager.default.setAttributes(
-			[.posixPermissions: 0o755],
-			ofItemAtPath: script.path(percentEncoded: false),
-		)
+		try """
+			#!/bin/sh
+			[ -e "$(dirname "$0")/app-open" ]
+			"""
+		.write(to: directory.appending(path: "pgrep"), atomically: true, encoding: .utf8)
+		for name in ["makemkvcon", "pgrep"] {
+			try FileManager.default.setAttributes(
+				[.posixPermissions: 0o755],
+				ofItemAtPath: directory.appending(path: name).path(percentEncoded: false),
+			)
+		}
 	}
 
 	/// The arguments the stand-in was last run with, separated by spaces.
@@ -75,6 +86,11 @@ struct StandInMakeMKV {
 	/// Makes every `mkv` run fail.
 	func failToRip() throws {
 		try "".write(to: directory.appending(path: "fail-mkv"), atomically: true, encoding: .utf8)
+	}
+
+	/// Makes the stand-in `pgrep` find MakeMKV's app.
+	func openApp() throws {
+		try "".write(to: directory.appending(path: "app-open"), atomically: true, encoding: .utf8)
 	}
 }
 
