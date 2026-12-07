@@ -27,9 +27,9 @@ the vault, uploading its images and videos with `gh pr create --attach`. The
 vault's submit-pr skill reads the JSON it prints, as its help says, so keep
 the two in step. `table` draws tab-separated rows from standard input with
 box-drawing characters, and the vault's commit skill uses it to show each
-commit's files. `rip` lists the titles on the disc in lucario's drive and rips
-movies and TV episodes into the Jellyfin library on Gyarados, with the
-`makemkvcon` inside MakeMKV's app.
+commit's files. `rip` lists the titles on the disc in lucario's drive, rips
+movies and TV episodes into the Jellyfin library on Gyarados with the
+`makemkvcon` inside MakeMKV's app, and ejects the disc.
 
 There is no root `Package.swift`. Run SwiftPM commands against the relevant
 package directory.
