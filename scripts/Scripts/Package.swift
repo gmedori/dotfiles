@@ -23,11 +23,13 @@ let package = Package(
 		.executable(name: "is-work-mac", targets: ["is-work-mac"]),
 		.executable(name: "pr-draft", targets: ["pr-draft"]),
 		.executable(name: "table", targets: ["table"]),
+		.executable(name: "rip", targets: ["rip"]),
 	],
 	dependencies: [
 		.package(url: "https://github.com/apple/swift-argument-parser", from: "1.3.0"),
 		.package(url: "https://github.com/swiftlang/swift-subprocess.git", .upToNextMinor(from: "0.5.0")),
 		.package(url: "https://github.com/jpsim/Yams.git", from: "5.1.0"),
+		.package(url: "https://github.com/pointfreeco/swift-custom-dump", from: "1.7.3"),
 		.package(name: "Escape", path: "../Escape"),
 	],
 	targets: [
@@ -47,11 +49,18 @@ let package = Package(
 			],
 			swiftSettings: swiftSettings,
 		),
+		.target(
+			name: "ChapterSplitting",
+			dependencies: [
+				.product(name: "Subprocess", package: "swift-subprocess")
+			],
+			swiftSettings: swiftSettings,
+		),
 		.executableTarget(
 			name: "chapter-splitter",
 			dependencies: [
 				.product(name: "ArgumentParser", package: "swift-argument-parser"),
-				.product(name: "Subprocess", package: "swift-subprocess"),
+				"ChapterSplitting",
 				"Escape",
 			],
 			swiftSettings: swiftSettings,
@@ -120,6 +129,15 @@ let package = Package(
 			],
 			swiftSettings: swiftSettings,
 		),
+		.executableTarget(
+			name: "rip",
+			dependencies: [
+				.product(name: "ArgumentParser", package: "swift-argument-parser"),
+				"ChapterSplitting",
+				"CommandKit",
+			],
+			swiftSettings: swiftSettings,
+		),
 		.testTarget(
 			name: "tpTests",
 			dependencies: ["tp"],
@@ -143,6 +161,26 @@ let package = Package(
 		.testTarget(
 			name: "tableTests",
 			dependencies: ["table"],
+			swiftSettings: swiftSettings,
+		),
+		.testTarget(
+			name: "ChapterSplittingTests",
+			dependencies: [
+				"ChapterSplitting",
+				.product(name: "CustomDump", package: "swift-custom-dump"),
+			],
+			swiftSettings: swiftSettings,
+		),
+		.testTarget(
+			name: "ripTests",
+			dependencies: [
+				.product(name: "ArgumentParser", package: "swift-argument-parser"),
+				"rip",
+				"ChapterSplitting",
+				"CommandKit",
+				.product(name: "CustomDump", package: "swift-custom-dump"),
+			],
+			resources: [.copy("Fixtures")],
 			swiftSettings: swiftSettings,
 		),
 		.testTarget(

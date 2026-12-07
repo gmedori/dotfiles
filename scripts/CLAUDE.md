@@ -12,12 +12,14 @@ is organized as two sibling SwiftPM packages:
 - `Scripts/`: Executable tools that depend on the local `Escape` package and
   `swift-subprocess`. Its `CommandKit` library target is what the tools use to
   run other commands, either raw through `Subprocess` or through a wrapper like
-  `GitHubCLI` for `gh`.
+  `GitHubCLI` for `gh`. Its `ChapterSplitting` library target splits one long
+  title into episodes at its chapters with `mkvmerge` and names the files, for
+  `chapter-splitter` and `rip`.
 
 `Scripts` currently builds `iosd`, `chapter-splitter`, `github-permalink`,
-`notify`, `pr-watch`, `tp`, `ths`, `is-work-mac`, `pr-draft`, and `table`.
-`ths` publishes The Honking Smith blog posts from the Obsidian vault to the
-website repo. Its post states are documented on `PostState`. `is-work-mac`
+`notify`, `pr-watch`, `tp`, `ths`, `is-work-mac`, `pr-draft`, `table`, and
+`rip`. `ths` publishes The Honking Smith blog posts from the Obsidian vault to
+the website repo. Its post states are documented on `PostState`. `is-work-mac`
 tells the work Mac from personal Macs by MDM enrollment, and
 `$HOME/dotfiles/agent-github/activate.sh` relies on its exit codes, so keep them
 as documented in its help. `pr-draft` opens a pull request from a PR draft in
@@ -25,7 +27,9 @@ the vault, uploading its images and videos with `gh pr create --attach`. The
 vault's submit-pr skill reads the JSON it prints, as its help says, so keep
 the two in step. `table` draws tab-separated rows from standard input with
 box-drawing characters, and the vault's commit skill uses it to show each
-commit's files.
+commit's files. `rip` lists the titles on the disc in lucario's drive and rips
+movies and TV episodes into the Jellyfin library on Gyarados, with the
+`makemkvcon` inside MakeMKV's app.
 
 There is no root `Package.swift`. Run SwiftPM commands against the relevant
 package directory.
@@ -44,11 +48,14 @@ package directory.
 - Tests use Swift Testing syntax. `tpTests` and `thsTests` cover parts of `tp`
   and `ths`, `is-work-macTests` covers the parsing in `is-work-mac`,
   `pr-draftTests` covers `pr-draft` against a throwaway vault and a stand-in
-  `gh`, `tableTests` covers how `table` reads and draws rows, and
-  `CommandKitTests` covers `GitHubCLI`. Run them with
-  `mise exec -- swift test --package-path Scripts`. `EscapeTests` covers
-  `Escape`'s colored text and loading loops, and runs with
-  `mise exec -- swift test --package-path Escape`.
+  `gh`, `tableTests` covers how `table` reads and draws rows,
+  `ChapterSplittingTests` covers the chapters a split starts episodes at and
+  the names it gives them, `ripTests` covers how `rip` reads `makemkvcon`'s
+  output, saved from real discs, and how `rip movie` and `rip tv` rip and file
+  a disc's titles, against stand-ins for `makemkvcon` and `mkvmerge`, and
+  `CommandKitTests` covers `GitHubCLI`. Run them with `mise exec -- swift test --package-path Scripts`.
+  `EscapeTests` covers `Escape`'s colored text and loading loops, and runs
+  with `mise exec -- swift test --package-path Escape`.
 - Style: the Swift style guide, enforced by SwiftFormat and SwiftLint as
   described under Formatting and Linting.
 
