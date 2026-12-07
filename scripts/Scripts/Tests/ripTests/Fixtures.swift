@@ -43,8 +43,15 @@ struct StandInMakeMKV {
 			eval folder=\\${$#}
 			eval title=\\${$(($# - 1))}
 			if [ -e "$dir/fail-mkv" ]; then
-				echo 'MSG:5003,0,0,"Failed to save title \\"Endor\\"","Failed"'
-				exit 1
+				# `fail-mkv` holds how many more runs fail, or nothing when every run fails.
+				remaining="$(cat "$dir/fail-mkv")"
+				if [ -z "$remaining" ] || [ "$remaining" -gt 0 ]; then
+					if [ -n "$remaining" ]; then
+						echo $((remaining - 1)) > "$dir/fail-mkv"
+					fi
+					echo 'MSG:5003,0,0,"Failed to save title \\"Endor\\"","Failed"'
+					exit 1
+				fi
 			fi
 			echo 'PRGV:0,0,65536'
 			echo 'PRGT:3400,0,"Opening Blu-ray disc"'
@@ -86,6 +93,11 @@ struct StandInMakeMKV {
 	/// Makes every `mkv` run fail.
 	func failToRip() throws {
 		try "".write(to: directory.appending(path: "fail-mkv"), atomically: true, encoding: .utf8)
+	}
+
+	/// Makes the next `count` runs of `mkv` fail.
+	func failToRip(times count: Int) throws {
+		try String(count).write(to: directory.appending(path: "fail-mkv"), atomically: true, encoding: .utf8)
 	}
 
 	/// Makes the stand-in `pgrep` find MakeMKV's app.

@@ -163,6 +163,15 @@ struct `Movie ripper` {
 	}
 
 	@Test
+	func `starts a title over when makemkvcon fails on it, up to twice`() async throws {
+		try makemkvcon.failToRip(times: 2)
+		try await ripper.rip(movie: "Trolls (2016)", featureNumber: nil, extras: [])
+
+		#expect(try makemkvcon.calls().count { $0.contains(" mkv ") } == 3)
+		#expect(try library.contents().contains("Movies/Trolls (2016)/Trolls (2016).mkv"))
+	}
+
+	@Test
 	func `files the movie beside what its folder already holds`() async throws {
 		let folder = library.library.moviesFolder.appending(path: "Trolls (2016)")
 		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -226,6 +235,7 @@ struct `Movie ripper` {
 			"""
 		let got = try String(describing: #require(error))
 		expectNoDifference(got, expected)
+		#expect(try makemkvcon.calls().count { $0.contains(" mkv ") } == 3)
 		#expect(try !library.contents().contains { $0.hasPrefix("Movies/") })
 	}
 }

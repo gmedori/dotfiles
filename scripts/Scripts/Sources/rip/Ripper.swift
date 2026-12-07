@@ -68,23 +68,25 @@ struct Ripper: Sendable {
 	}
 
 	/// Rips `title` into `folder`, showing how far along the rip is, and returns the file it ripped to. `purpose`
-	/// ends the line that shows the rip, as in "Ripping title 1 (1:32:26) as Trolls (2016).mkv".
+	/// ends the line that shows the rip, as in "Ripping title 1 (1:32:26) as Trolls (2016).mkv". makemkvcon fails
+	/// on a title now and then, so a title that fails starts over, up to `ripTryCount` tries in all.
 	func rip(_ title: Disc.Title, into folder: URL, purpose: String) async throws -> URL {
 		let duration = title.duration.formatted(.time(pattern: .hourMinuteSecond))
 		let description = "title \(title.number) (\(duration)) \(purpose)"
-		var shownStatus: String? = nil
-		let rippedFile = try await makeMKV.rip(title, into: folder) { progress in
-			let status = [progress.operation, Self.percentage(progress.fraction)]
-				.compactMap(\.self)
-				.joined(separator: " ")
-			guard status != shownStatus else { return }
-
-			shownStatus = status
-			Self.showProgress("⏳ Ripping \(description)", status: status)
+		for failedTry in 1 ..< Self.ripTryCount {
+			do {
+				return try await ripShowingProgress(title, into: folder, description: description)
+			} catch {
+				let details = String(describing: error).split(separator: "\n").map { "  \($0)" }
+				print(details.joined(separator: "\n"))
+				let nextTry = "try \(failedTry + 1) of \(Self.ripTryCount)"
+				print("⚠️ Starting title \(title.number) over, \(nextTry).".colorized(foreground: .yellow))
+				// Deleting what the failed try left means makemkvcon starts the title in an empty spot. Ignoring the
+				// error here means a try that left no file goes on as well.
+				try? FileManager.default.removeItem(at: folder.appending(path: title.outputFileName))
+			}
 		}
-		Terminal.clearLine()
-		print("✅ Ripped \(description)".colorized(foreground: .green))
-		return rippedFile
+		return try await ripShowingProgress(title, into: folder, description: description)
 	}
 
 	/// Moves each of `files` to the destination at the same index in `destinations`, which are all in `folder`.
@@ -117,6 +119,9 @@ extension Ripper {
 	/// The number a fraction is multiplied by to make a percentage.
 	private static let percentScale = 100.0
 
+	/// The most times `rip(_:into:purpose:)` tries to rip a title before giving up.
+	private static let ripTryCount = 3
+
 	/// `fraction`, from 0 to 1, as a whole percentage like "45%".
 	static func percentage(_ fraction: Double) -> String {
 		"\(Int(fraction * percentScale))%"
@@ -142,5 +147,35 @@ extension Ripper {
 		var isDirectory: ObjCBool = false
 		return FileManager.default.fileExists(atPath: url.path(percentEncoded: false), isDirectory: &isDirectory)
 			&& isDirectory.boolValue
+	}
+}
+
+// MARK: - Private Helpers
+
+extension Ripper {
+	/// Rips `title` into `folder` once, showing how far along the rip is on a line that starts with `description`,
+	/// and returns the file it ripped to.
+	private func ripShowingProgress(_ title: Disc.Title, into folder: URL, description: String) async throws -> URL {
+		var shownStatus: String? = nil
+		let rippedFile: URL
+		do {
+			rippedFile = try await makeMKV.rip(title, into: folder) { progress in
+				let status = [progress.operation, Self.percentage(progress.fraction)]
+					.compactMap(\.self)
+					.joined(separator: " ")
+				guard status != shownStatus else { return }
+
+				shownStatus = status
+				Self.showProgress("⏳ Ripping \(description)", status: status)
+			}
+		} catch {
+			Terminal.clearLine()
+			print("❌ Couldn't rip \(description)".colorized(foreground: .red))
+			throw error
+		}
+
+		Terminal.clearLine()
+		print("✅ Ripped \(description)".colorized(foreground: .green))
+		return rippedFile
 	}
 }
