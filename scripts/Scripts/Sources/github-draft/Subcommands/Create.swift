@@ -37,6 +37,9 @@ struct Create: AsyncParsableCommand {
 			  So after a run that stops partway, run `create` again. When an issue
 			  doesn't open, the run stops there.
 
+			  A batch with a draft that was already filed when `prepare` ran is refused
+			  before anything is filed. Update those issues with `update` instead.
+
 			  Once every issue is filed, a second pass edits each issue that links to a
 			  draft filed after it, so the link points at the issue. Then, when every
 			  upload and link is in, `create` replaces each draft's body with GitHub's

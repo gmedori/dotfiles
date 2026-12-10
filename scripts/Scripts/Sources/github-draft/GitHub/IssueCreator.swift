@@ -3,6 +3,10 @@ import Foundation
 
 /// Files a staged batch of issue drafts in order, and brings each issue's body back into its draft.
 ///
+/// A batch with a draft that was filed before `prepare` ran is refused, since filing doesn't change
+/// an issue that's already on GitHub, and replacing that draft's body with GitHub's copy would lose
+/// the draft's edits. `IssueUpdater` updates those issues instead.
+///
 /// For each draft that isn't filed yet, the creator fills in the links to drafts filed before it and
 /// runs `gh issue create --attach` from the issue's staging folder, with its title, labels,
 /// assignees, parent, and blockers. As soon as an issue opens, its draft gets `status: submitted`
@@ -24,6 +28,15 @@ struct IssueCreator {
 		guard batch.ok else {
 			throw RuntimeError(
 				"`prepare` found errors in this batch, so nothing was filed. Fix the drafts and run `github-draft prepare` again."
+			)
+		}
+
+		let filed = batch.issues.filter { $0.filed != nil }
+		guard filed.isEmpty else {
+			let names = filed.map { "`\(IssueBatch.name(of: URL(filePath: $0.draft)))`" }
+			throw RuntimeError(
+				"\(Staging.list(names)) \(filed.count == 1 ? "is" : "are") already on GitHub, so nothing was filed. "
+					+ "Update filed issues with `github-draft update`, and file the rest in a batch without them."
 			)
 		}
 

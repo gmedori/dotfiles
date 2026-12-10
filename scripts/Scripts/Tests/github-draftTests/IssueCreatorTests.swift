@@ -1,3 +1,4 @@
+import CommandKit
 import CustomDump
 import Foundation
 import Testing
@@ -198,6 +199,20 @@ struct `filing a batch of issues` {
 		]))
 		#expect(try drafts.vault.read(drafts.file("Find R2-D2")).contains("![[droid.png]]"))
 		#expect(stageExists)
+	}
+
+	@Test
+	func `Refuses a batch with a draft that was already filed and points to update`() async throws {
+		let batch = try drafts.prepare(["Rescue Leia", "Board the Tantive"])
+		try #require(batch.ok, "\(batch.errors)")
+
+		let error = await #expect(throws: RuntimeError.self) {
+			try await IssueCreator(gh: gh.cli).create(batch, in: stage)
+		}
+		#expect(error?.description == "`2026-12-09 Board the Tantive` is already on GitHub, so nothing was filed. "
+			+ "Update filed issues with `github-draft update`, and file the rest in a batch without them.")
+		#expect(try gh.calls().isEmpty)
+		#expect(try Draft.parse(drafts.vault.read(drafts.file("Rescue Leia"))).filedIssue == nil)
 	}
 
 	@Test

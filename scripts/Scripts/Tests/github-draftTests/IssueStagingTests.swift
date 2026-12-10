@@ -245,7 +245,7 @@ struct `collecting a batch of issue drafts` {
 		#expect(batch.issues.map(\.filed) == ["https://github.com/gmedori/example/issues/40"])
 		#expect(batch.warnings == [
 			"`2026-12-09 Board the Tantive` is already filed as example#40. "
-				+ "`create` only fills in its links and brings its body back."
+				+ "`update` updates it from the draft, and `create` won't file a batch that has it."
 		])
 	}
 

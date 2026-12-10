@@ -101,7 +101,8 @@ extension IssueBatch {
 			var member = Member(file: file, draft: draft, wasNamed: named.contains(file))
 			if let issue = draft.filedIssue {
 				warnings.append(
-					"`\(name)` is already filed as \(issue.linkText). `create` only fills in its links and brings its body back."
+					"`\(name)` is already filed as \(issue.linkText). `update` updates it from the draft, "
+						+ "and `create` won't file a batch that has it."
 				)
 				return member
 			}
