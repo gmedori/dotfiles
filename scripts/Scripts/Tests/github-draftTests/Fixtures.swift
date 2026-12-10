@@ -50,15 +50,21 @@ extension URL {
 	}
 }
 
-/// A stand-in for `gh` that records each call and acts on the pull request body in its folder.
+/// A stand-in for `gh` that records each call and acts on the bodies in its folder.
 ///
-/// `gh pr create` and `gh pr edit` copy the `--body-file` to the folder's `pr-body`, replace each
-/// attached file's staged path with an upload URL, and print a pull request URL for `create`.
-/// Listing a staged path in `fail-create` or `fail-edit` makes that upload fail, and a `no-pr` file
-/// makes `create` fail outright. `gh pr view` prints `pr-body`.
+/// With `pullRequestScript`, `gh pr create` and `gh pr edit` copy the `--body-file` to the folder's
+/// `pr-body`, replace each attached file's staged path with an upload URL, and print a pull request
+/// URL for `create`. Listing a staged path in `fail-create` or `fail-edit` makes that upload fail,
+/// and a `no-pr` file makes `create` fail outright. `gh pr view` prints `pr-body`.
+///
+/// With `issueScript`, `gh issue create` numbers each issue from 1 and copies its `--body-file` to
+/// `issue-<number>`, and `gh issue edit` copies it over the issue's file. Both upload attachments
+/// the same way, and `gh issue view` prints the file. A title listed in `fail-open` makes
+/// `create` fail for that issue. `gh label list` prints the `labels` file, and fails without one.
 struct FakeGitHubCLI {
 	static let url = "https://github.com/gmedori/example/pull/7"
-	static let script = """
+	static let issuesURL = "https://github.com/gmedori/example/issues/"
+	static let pullRequestScript = """
 		#!/bin/sh
 		dir="$(dirname "$0")"
 		pwd -P >> "$dir/pwd"
@@ -88,23 +94,66 @@ struct FakeGitHubCLI {
 		exit $status
 		"""
 
+	static let issueScript = """
+		#!/bin/sh
+		dir="$(dirname "$0")"
+		pwd -P >> "$dir/pwd"
+		for arg in "$@"; do printf '%s\\n' "$arg" >> "$dir/args"; done
+		printf -- '--\\n' >> "$dir/args"
+		command="$1 $2"
+		subcommand="$2"
+		target="$3"
+		if [ "$command" = "issue create" ] && [ "$3" = "--help" ]; then echo "  --attach file"; exit 0; fi
+		if [ "$command" = "label list" ]; then
+			if [ -f "$dir/labels" ]; then cat "$dir/labels"; exit 0; fi
+			echo "HTTP 404: Not Found" >&2; exit 1
+		fi
+		if [ "$command" = "issue view" ]; then cat "$dir/issue-${target##*/}"; exit 0; fi
+		body=""
+		attach=""
+		title=""
+		while [ $# -gt 0 ]; do
+			case "$1" in
+				--body-file) body="$2"; shift ;;
+				--attach) attach="$attach ${2%%#*}"; shift ;;
+				--title) title="$2"; shift ;;
+			esac
+			shift
+		done
+		if [ "$command" = "issue create" ]; then
+			if [ -f "$dir/fail-open" ] && grep -qxF "$title" "$dir/fail-open"; then echo "could not create issue" >&2; exit 1; fi
+			number=$(( $(cat "$dir/next" 2>/dev/null || echo 0) + 1 ))
+			echo "$number" > "$dir/next"
+		else
+			number="${target##*/}"
+		fi
+		cp "$body" "$dir/issue-$number"
+		status=0
+		for file in $attach; do
+			if grep -qxF "$file" "$dir/fail-$subcommand" 2>/dev/null; then status=1; continue; fi
+			sed -i '' "s|($file)|(https://github.com/user-attachments/assets/${file#./})|g" "$dir/issue-$number"
+		done
+		if [ "$command" = "issue create" ]; then echo "\(FakeGitHubCLI.issuesURL)$number"; fi
+		exit $status
+		"""
+
 	let directory: URL
 
 	var cli: GitHubCLI {
 		GitHubCLI(executable: .path(FilePath(directory.appending(path: "gh").path(percentEncoded: false))))
 	}
 
-	init() throws {
+	init(script: String = pullRequestScript) throws {
 		self.directory = FileManager.default
 			.temporaryDirectory
 			.appending(path: "github-draft-fake-gh-\(UUID().uuidString)", directoryHint: .isDirectory)
 			.resolvingSymlinksInPath()
 		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-		let script = directory.appending(path: "gh")
-		try Self.script.write(to: script, atomically: true, encoding: .utf8)
+		let file = directory.appending(path: "gh")
+		try script.write(to: file, atomically: true, encoding: .utf8)
 		try FileManager.default.setAttributes(
 			[.posixPermissions: 0o755],
-			ofItemAtPath: script.path(percentEncoded: false),
+			ofItemAtPath: file.path(percentEncoded: false),
 		)
 	}
 
@@ -119,8 +168,34 @@ struct FakeGitHubCLI {
 		try "".write(to: directory.appending(path: "no-pr"), atomically: true, encoding: .utf8)
 	}
 
-	/// The arguments of each call, in order.
+	/// Makes `gh issue create` fail for the issues with these titles, or for none when it's empty.
+	func failToOpen(titles: [String]) throws {
+		let file = directory.appending(path: "fail-open")
+		if titles.isEmpty {
+			try FileManager.default.removeItem(at: file)
+		} else {
+			try (titles.joined(separator: "\n") + "\n").write(to: file, atomically: true, encoding: .utf8)
+		}
+	}
+
+	/// Gives the repo these labels for `gh label list`.
+	func setLabels(_ labels: [String]) throws {
+		try (labels.joined(separator: "\n") + "\n")
+			.write(to: directory.appending(path: "labels"), atomically: true, encoding: .utf8)
+	}
+
+	/// The body of the issue with this number, as the stand-in last saved it.
+	func issueBody(_ number: Int) throws -> String {
+		try String(contentsOf: directory.appending(path: "issue-\(number)"), encoding: .utf8)
+	}
+
+	/// The arguments of each call, in order, or none when `gh` was never run.
 	func calls() throws -> [[String]] {
+		guard FileManager.default.fileExists(atPath: directory.appending(path: "args").path(percentEncoded: false))
+		else {
+			return []
+		}
+
 		let text = try String(contentsOf: directory.appending(path: "args"), encoding: .utf8)
 		var calls: [[String]] = []
 		var current: [String] = []

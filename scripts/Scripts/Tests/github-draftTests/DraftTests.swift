@@ -51,4 +51,163 @@ struct `draft parsing` {
 			try Draft.parse("---\nrepo: gravitational/core\n# iOS: Title\n")
 		}
 	}
+
+	@Test
+	func `Reads an issue draft's properties`() throws {
+		let draft = try Draft.parse("""
+			---
+			type: issue draft
+			status: submitted
+			issue: '[example#12](https://github.com/gmedori/example/issues/12)'
+			repo: gmedori/example
+			labels:
+			  - iOS
+			  - access-requests
+			assignees: gmedori
+			parent: "[[2026-12-09 Death Star Plans]]"
+			blocked by:
+			  - "[[2026-12-09 Find R2-D2]]"
+			  - https://github.com/gmedori/example/issues/4
+			---
+			# iOS: Deliver the plans
+			""")
+
+		#expect(draft.kind == .issue)
+		#expect(draft.labels == ["iOS", "access-requests"])
+		#expect(draft.assignees == ["gmedori"])
+		#expect(draft.parent == "[[2026-12-09 Death Star Plans]]")
+		#expect(draft.blockedBy == ["[[2026-12-09 Find R2-D2]]", "https://github.com/gmedori/example/issues/4"])
+		#expect(draft.filedIssue == IssueReference(owner: "gmedori", name: "example", number: 12))
+		#expect(draft.missingProperties.isEmpty)
+		#expect(draft.propertyErrors.isEmpty)
+	}
+
+	@Test
+	func `Needs only a repo for an issue draft`() throws {
+		let draft = try Draft.parse("---\ntype: issue draft\n---\n# iOS: Title\n")
+
+		#expect(draft.missingProperties == ["repo"])
+		#expect(draft.filedIssue == nil)
+	}
+
+	@Test
+	func `Reports wiki links that YAML reads as lists because they aren't quoted`() throws {
+		let draft = try Draft.parse("""
+			---
+			type: issue draft
+			repo: gmedori/example
+			parent: [[2026-12-09 Death Star Plans]]
+			blocked by:
+			  - [[2026-12-09 Find R2-D2]]
+			---
+			# iOS: Title
+			""")
+
+		#expect(draft.parent == nil)
+		#expect(draft.blockedBy.isEmpty)
+		#expect(draft.propertyErrors == [
+			"A value of `blocked by` isn't text. Put each link in quotes, like `- \"[[Draft]]\"`.",
+			"`parent` isn't one link. Write it as one quoted link, like `parent: \"[[Draft]]\"`.",
+		])
+	}
+}
+
+struct `issue links` {
+	@Test
+	func `Reads an issue from its URL or a Markdown link to it`() {
+		let issue = IssueReference(owner: "gravitational", name: "core", number: 1234)
+
+		#expect(IssueReference.parse("https://github.com/gravitational/core/issues/1234") == issue)
+		#expect(IssueReference.parse("[core#1234](https://github.com/gravitational/core/issues/1234)") == issue)
+		#expect(IssueReference.parse("https://github.com/gravitational/core/pull/1234") == nil)
+		#expect(issue.markdownLink == "[core#1234](https://github.com/gravitational/core/issues/1234)")
+	}
+
+	@Test
+	func `Fills in placeholders for filed drafts and leaves the rest`() {
+		let body = """
+			See \(IssuePlaceholder.link(to: "Teleport/GitHub Drafts/Find R2-D2.md", display: nil)) and \
+			\(IssuePlaceholder.link(to: "Teleport/GitHub Drafts/Rescue (Leia).md", display: "the rescue")).
+			"""
+
+		#expect(body == """
+			See [github-draft:Teleport/GitHub%20Drafts/Find%20R2-D2.md](github-draft:Teleport/GitHub%20Drafts/Find%20R2-D2.md) \
+			and [the rescue](github-draft:Teleport/GitHub%20Drafts/Rescue%20%28Leia%29.md).
+			""")
+		#expect(IssuePlaceholder.drafts(in: body) == [
+			"Teleport/GitHub Drafts/Find R2-D2.md",
+			"Teleport/GitHub Drafts/Rescue (Leia).md",
+		])
+
+		let filled = IssuePlaceholder.fill(body, with: [
+			"Teleport/GitHub Drafts/Rescue (Leia).md": IssueReference(owner: "gmedori", name: "example", number: 3)
+		])
+		#expect(filled == """
+			See [github-draft:Teleport/GitHub%20Drafts/Find%20R2-D2.md](github-draft:Teleport/GitHub%20Drafts/Find%20R2-D2.md) \
+			and [the rescue](https://github.com/gmedori/example/issues/3).
+			""")
+		#expect(IssuePlaceholder.fill(body, with: [
+			"Teleport/GitHub Drafts/Find R2-D2.md": IssueReference(owner: "gmedori", name: "example", number: 2)
+		])
+		.hasPrefix("See [example#2](https://github.com/gmedori/example/issues/2) and"))
+	}
+}
+
+struct `writing a filed draft` {
+	let vault: TemporaryVault
+
+	init() throws {
+		self.vault = try TemporaryVault()
+	}
+
+	@Test
+	func `Marks a draft submitted with a link to its issue below the status`() throws {
+		let file = try vault.write("Draft.md", """
+			---
+			type: issue draft
+			status: draft
+			repo: gmedori/example
+			---
+			# iOS: Title
+
+			Body.
+			""")
+
+		try DraftFile.markFiled(file, as: IssueReference(owner: "gmedori", name: "example", number: 9))
+
+		#expect(try vault.read(file) == """
+			---
+			type: issue draft
+			status: submitted
+			issue: '[example#9](https://github.com/gmedori/example/issues/9)'
+			repo: gmedori/example
+			---
+			# iOS: Title
+
+			Body.
+			""")
+		#expect(try Draft.parse(vault.read(file)).filedIssue?.number == 9)
+	}
+
+	@Test
+	func `Replaces the body after the title with GitHub's copy`() throws {
+		let file = try vault.write("Draft.md", "---\ntype: issue draft\n---\n# iOS: Title\nOld body.\n![[shot.png]]\n")
+
+		try DraftFile.replaceBody(
+			file,
+			with: "New body.\r\n\r\n![shot](https://github.com/user-attachments/assets/1)\n",
+		)
+
+		#expect(try vault.read(file) == """
+			---
+			type: issue draft
+			---
+			# iOS: Title
+
+			New body.
+
+			![shot](https://github.com/user-attachments/assets/1)
+
+			""")
+	}
 }

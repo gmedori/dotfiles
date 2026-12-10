@@ -62,6 +62,30 @@ final class VaultFiles {
 		}
 	}
 
+	/// The file at `path` from the vault root.
+	func file(at path: String) -> URL {
+		root.appending(path: path)
+	}
+
+	/// The file names that notes in the vault embed, in `![[…]]` embeds and in Markdown image
+	/// paths. Notes in hidden folders, like the vault's trash, don't count.
+	func embeddedFileNames() -> Set<String> {
+		var names: Set<String> = []
+		for note in Self.fileIndex(in: root).values.joined() where note.pathExtension.lowercased() == "md" {
+			// Ignoring the error here means a note that can't be read doesn't keep any file.
+			guard let text = try? String(contentsOf: note, encoding: .utf8) else { continue }
+
+			for match in text
+				.matches(of: /!\[\[(?<wiki>[^\]|#]+)|!\[[^\]]*\]\((?:<(?<angled>[^>]+)>|(?<path>[^)\s]+))/)
+			{
+				let path = String(match.output.angled ?? match.output.path ?? "")
+				let target = match.output.wiki.map(String.init) ?? path.removingPercentEncoding ?? path
+				names.insert(URL(filePath: target.trimmingCharacters(in: .whitespaces)).lastPathComponent)
+			}
+		}
+		return names
+	}
+
 	/// The file's path from the vault root, or its full path when it's outside the vault.
 	func relativePath(of file: URL) -> String {
 		let path = file.resolvingSymlinksInPath().path(percentEncoded: false)
@@ -90,6 +114,11 @@ extension VaultFiles {
 // MARK: - Static Members
 
 extension VaultFiles {
+	/// `url` with its symlinks resolved, so two URLs for the same file compare equal.
+	static func canonical(_ url: URL) -> URL {
+		URL(filePath: url.resolvingSymlinksInPath().standardizedFileURL.path(percentEncoded: false))
+	}
+
 	/// The vault that holds `file`, or `nil` when no folder above it has an `.obsidian` folder.
 	static func containing(_ file: URL) -> VaultFiles? {
 		var directory = FilePath(file.resolvingSymlinksInPath().path(percentEncoded: false)).removingLastComponent()

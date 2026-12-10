@@ -41,6 +41,6 @@ complete -c github-draft -n '_swift_github-draft_using_command "github-draft cre
 complete -c github-draft -n '_swift_github-draft_using_command "github-draft create"' -l label -d 'Add this label to the pull request. Repeat it for more labels.'
 complete -c github-draft -n '_swift_github-draft_using_command "github-draft create"' -s h -l help -d 'Show help information.'
 complete -c github-draft -n '_swift_github-draft_using_command "github-draft" "prepare create help"' -s h -l help -d 'Show help information.'
-complete -c github-draft -n '_swift_github-draft_using_command "github-draft" "prepare create help"' -f -a 'prepare' -d 'Stages a draft\'s images and videos and prints what it found as JSON.'
-complete -c github-draft -n '_swift_github-draft_using_command "github-draft" "prepare create help"' -f -a 'create' -d 'Opens the pull request for a draft that `prepare` staged.'
+complete -c github-draft -n '_swift_github-draft_using_command "github-draft" "prepare create help"' -f -a 'prepare' -d 'Stages drafts and their images and videos, and prints what it found as JSON.'
+complete -c github-draft -n '_swift_github-draft_using_command "github-draft" "prepare create help"' -f -a 'create' -d 'Opens the pull request or files the issues that `prepare` staged.'
 complete -c github-draft -n '_swift_github-draft_using_command "github-draft" "prepare create help"' -f -a 'help' -d 'Show subcommand help information.'

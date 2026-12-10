@@ -23,9 +23,10 @@ the website repo. Its post states are documented on `PostState`. `is-work-mac`
 tells the work Mac from personal Macs by MDM enrollment, and
 `$HOME/dotfiles/agent-github/activate.sh` relies on its exit codes, so keep them
 as documented in its help. `github-draft` opens a pull request from a PR draft in
-the vault, uploading its images and videos with `gh pr create --attach`. The
-vault's submit-pr skill reads the JSON it prints, as its help says, so keep
-the two in step. `table` draws tab-separated rows from standard input with
+the vault, or files a batch of issues from issue drafts, uploading their images
+and videos with `gh pr create --attach` or `gh issue create --attach`. The
+vault's submit-pr and submit-issue skills read the JSON it prints, as its help
+says, so keep them in step. `table` draws tab-separated rows from standard input with
 box-drawing characters, and the vault's commit skill uses it to show each
 commit's files. `rip` lists the titles on the disc in lucario's drive, rips
 movies and TV episodes into the Jellyfin library on Gyarados with the
@@ -47,8 +48,8 @@ package directory.
 - Command-line parsing: `swift-argument-parser`
 - Tests use Swift Testing syntax. `tpTests` and `thsTests` cover parts of `tp`
   and `ths`, `is-work-macTests` covers the parsing in `is-work-mac`,
-  `github-draftTests` covers `github-draft` against a throwaway vault and a stand-in
-  `gh`, `tableTests` covers how `table` reads and draws rows,
+  `github-draftTests` covers `github-draft` against a throwaway vault and a
+  stand-in `gh`, `tableTests` covers how `table` reads and draws rows,
   `ChapterSplittingTests` covers the chapters a split starts episodes at and
   the names it gives them, `ripTests` covers how `rip` reads `makemkvcon`'s
   output, saved from real discs, and how `rip movie` and `rip tv` rip and file

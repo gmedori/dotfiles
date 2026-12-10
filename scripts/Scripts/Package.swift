@@ -155,7 +155,11 @@ let package = Package(
 		),
 		.testTarget(
 			name: "github-draftTests",
-			dependencies: ["github-draft", "CommandKit"],
+			dependencies: [
+				"github-draft",
+				"CommandKit",
+				.product(name: "CustomDump", package: "swift-custom-dump"),
+			],
 			swiftSettings: swiftSettings,
 		),
 		.testTarget(

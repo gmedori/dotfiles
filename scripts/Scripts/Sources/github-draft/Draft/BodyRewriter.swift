@@ -13,6 +13,11 @@ import Foundation
 /// attachments. An image embedded more than once reuses the alt text it was first given when none
 /// of those apply.
 ///
+/// A wiki link, like `[[Draft]]` or `[[Draft|the list]]`, has to point at an issue draft, since
+/// GitHub can't open any other note. A filed draft's link becomes a link to its issue, like
+/// `[the list](<url>)`, or `[core#1234](<url>)` without display text. A link to an unfiled draft in
+/// `batch` becomes an `IssuePlaceholder`. Any other wiki link is an error, and stays as written.
+///
 /// GitHub shows a video as a player only when its link is a paragraph of its own. Under a label
 /// line, it's a plain link. So when a video's embed is alone on its line, the rewriter puts blank
 /// lines around it. Images show either way.
@@ -23,6 +28,11 @@ struct BodyRewriter {
 	let vault: VaultFiles
 	/// Alt text from the `--alt` option, by attachment number.
 	var altOverrides: [Int: String] = [:]
+	/// The unfiled issue drafts filed in the same batch as this draft, which its links can point at.
+	var batch: Set<URL> = []
+	/// The number of the body's first attachment, which is higher than 1 when drafts earlier in a
+	/// batch have attachments too.
+	var firstNumber = 1
 
 	/// Rewrites `lines`, the first of which is line `startLine` of the draft. Error messages use
 	/// line numbers in the draft.
@@ -76,6 +86,7 @@ struct BodyRewriter {
 			sources: state.sources,
 			errors: state.errors,
 			placeholders: state.placeholders,
+			linkedDrafts: state.linkedDrafts,
 		)
 	}
 }
@@ -96,6 +107,8 @@ extension BodyRewriter {
 		/// The label of each `<!-- TODO: … -->` placeholder, from the bold line above it or else from
 		/// the comment.
 		var placeholders: [String]
+		/// The unfiled issue drafts the body's wiki links point at, in the order they first appear.
+		var linkedDrafts: [URL]
 	}
 
 	/// What a rewrite has found so far.
@@ -104,6 +117,7 @@ extension BodyRewriter {
 		var sources: [URL] = []
 		var errors: [String] = []
 		var placeholders: [String] = []
+		var linkedDrafts: [URL] = []
 	}
 }
 
@@ -156,12 +170,29 @@ extension BodyRewriter {
 	}
 
 	private func rewriteLine(_ line: String, number: Int, label: String?, state: inout State) -> String {
-		// Inline code and HTML comments are matched so they're skipped whole, and an embed inside one
-		// is never matched on its own.
+		// Inline code and HTML comments are matched so they're skipped whole, and an embed or link
+		// inside one is never matched on its own.
 		line.replacing(
-			/(?<code>`+).*?\k<code>|<!--.*?-->|!\[\[(?<wiki>[^\]|]+)(?:\|(?<alias>[^\]]*))?\]\]|!\[(?<alt>[^\]]*)\]\((?<dest><[^>]+>|[^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\)/
+			#/
+			(?<code>`+).*?\k<code>
+			| <!--.*?-->
+			| !\[\[(?<wiki>[^\]|]+)(?:\|(?<alias>[^\]]*))?\]\]
+			| !\[(?<alt>[^\]]*)\]\((?<dest><[^>]+>|[^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\)
+			| \[\[(?<link>[^\]|]*)(?:\|(?<display>[^\]]*))?\]\]
+			/#
 		) { match -> String in
 			let original = String(match.output.0)
+			if let link = match.output.link {
+				let display = match.output.display.map { $0.trimmingCharacters(in: .whitespaces) }
+				return rewriteLink(
+					to: String(link),
+					display: display?.isEmpty == false ? display : nil,
+					original: original,
+					line: number,
+					state: &state,
+				)
+			}
+
 			let target: String
 			let embedAlt: String?
 			if let wiki = match.output.wiki {
@@ -206,6 +237,36 @@ extension BodyRewriter {
 		}
 	}
 
+	/// The Markdown for a wiki link to `link`, or `original` with an error recorded when the link
+	/// can't point at an issue.
+	private func rewriteLink(
+		to link: String,
+		display: String?,
+		original: String,
+		line: Int,
+		state: inout State,
+	) -> String {
+		switch DraftLinks(vault: vault, noteDirectory: noteDirectory).target(of: link) {
+			case let .filed(issue):
+				return "[\(display ?? issue.linkText)](\(issue.url))"
+			case let .unfiled(file):
+				if !state.linkedDrafts.contains(file) {
+					state.linkedDrafts.append(file)
+				}
+				guard batch.contains(file) else {
+					state.errors.append(
+						"Line \(line) links `\(original)`, an issue draft that isn't filed yet. File it with submit-issue first."
+					)
+					return original
+				}
+
+				return IssuePlaceholder.link(to: vault.relativePath(of: file), display: display)
+			case let .invalid(reason):
+				state.errors.append("Line \(line) links `\(original)`, \(reason).")
+				return original
+		}
+	}
+
 	/// Finds the file an embed points at and returns its index in `state.attachments`, adding it the
 	/// first time it's embedded. Returns `nil` and records an error when it can't be staged.
 	private func attachmentIndex(for target: String, original: String, line: Int, state: inout State) -> Int? {
@@ -238,7 +299,7 @@ extension BodyRewriter {
 		if let index = state.sources.firstIndex(of: source) {
 			return index
 		}
-		let number = state.attachments.count + 1
+		let number = firstNumber + state.attachments.count
 		let prefix = number < 10 ? "0\(number)" : "\(number)"
 		let stem = Self.slug(source.deletingPathExtension().lastPathComponent)
 		state.attachments.append(Attachment(
