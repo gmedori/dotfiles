@@ -58,18 +58,11 @@ struct IssueCreator {
 		for issue in batch.issues {
 			try DraftFile.replaceBody(vault.file(at: issue.draft), with: bodies[issue.draft, default: ""])
 		}
-		let sources = Set(batch.issues.flatMap { $0.attachments.map(\.source) }).sorted()
-		let embedded = vault.embeddedFileNames()
-		let files = sources.map { vault.file(at: $0) }
+		let (trash, kept) = vault.trashAndKept(Set(batch.issues.flatMap { $0.attachments.map(\.source) }).sorted())
 		// Ignoring the error here leaves the staging folder in the system temp folder, which macOS
 		// clears on its own, and every issue is already filed.
 		try? FileManager.default.removeItem(at: stageDirectory)
-		return CreatedIssues(
-			issues: results,
-			bodiesReplaced: true,
-			trash: files.filter { !embedded.contains($0.lastPathComponent) }.map { $0.path(percentEncoded: false) },
-			kept: files.filter { embedded.contains($0.lastPathComponent) }.map { $0.path(percentEncoded: false) },
-		)
+		return CreatedIssues(issues: results, bodiesReplaced: true, trash: trash, kept: kept)
 	}
 }
 

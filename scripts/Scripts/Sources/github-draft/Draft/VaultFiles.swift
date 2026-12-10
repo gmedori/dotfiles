@@ -86,6 +86,17 @@ final class VaultFiles {
 		return names
 	}
 
+	/// The full paths of the files at `sources`, paths from the vault root, split into the ones no
+	/// note embeds, which can go to the Trash, and the ones another note still embeds.
+	func trashAndKept(_ sources: [String]) -> (trash: [String], kept: [String]) {
+		let embedded = embeddedFileNames()
+		let files = sources.map { file(at: $0) }
+		return (
+			files.filter { !embedded.contains($0.lastPathComponent) }.map { $0.path(percentEncoded: false) },
+			files.filter { embedded.contains($0.lastPathComponent) }.map { $0.path(percentEncoded: false) },
+		)
+	}
+
 	/// The file's path from the vault root, or its full path when it's outside the vault.
 	func relativePath(of file: URL) -> String {
 		let path = file.resolvingSymlinksInPath().path(percentEncoded: false)
