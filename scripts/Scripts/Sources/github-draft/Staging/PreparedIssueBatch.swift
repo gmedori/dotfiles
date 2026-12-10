@@ -45,6 +45,15 @@ struct PreparedIssue: Codable, Equatable, Sendable {
 	var blockedBy: [IssueTarget]
 	/// The issue's URL, when the draft was already filed before `prepare` ran.
 	var filed: String? = nil
+	/// The title of the issue on GitHub, when the draft was already filed.
+	var currentTitle: String? = nil
+	/// The file in the issue's staging folder that holds the body of the issue on GitHub, when the
+	/// draft was already filed.
+	var currentBodyFile: String? = nil
+	/// Whether the draft's title or staged body differs from the issue's on GitHub, which is what
+	/// `update` changes. It's `nil` when the draft wasn't filed, and the JSON leaves it out.
+	// swiftlint:disable:next discouraged_optional_boolean
+	var changed: Bool? = nil
 	/// Every image and video the body embeds, in the order they first appear.
 	var attachments: [Attachment]
 	/// The label of each `<!-- TODO: … -->` placeholder in the body.

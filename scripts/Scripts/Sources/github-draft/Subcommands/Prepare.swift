@@ -35,6 +35,11 @@ struct Prepare: AsyncParsableCommand {
 			  in the batch is filled in by `create`. Attachments are numbered across the
 			  whole batch, so `--alt` works the same as for a PR draft.
 
+			  A named draft that's already filed is staged for `update`, which updates its
+			  issue. `prepare` reads the issue's title and body with `gh issue view`, and
+			  saves the body beside the staged one. `create` won't file a batch that has
+			  a filed draft, and `update` won't update a batch that has an unfiled one.
+
 			JSON FOR A PR DRAFT
 			  errors              Missing frontmatter, the embeds that can't be staged,
 			                      and the links that can't point at an issue. Those
@@ -51,7 +56,8 @@ struct Prepare: AsyncParsableCommand {
 
 			JSON FOR ISSUE DRAFTS
 			  errors              Every problem that stops the batch, each naming its
-			                      draft, from frontmatter to links, cycles, and labels.
+			                      draft, from frontmatter to links, cycles, labels,
+			                      and filed issues that couldn't be read.
 			  warnings            Files over GitHub's size limits, drafts already
 			                      filed, and repos whose labels couldn't be read.
 			  added               The vault paths of the drafts `prepare` added.
@@ -59,7 +65,11 @@ struct Prepare: AsyncParsableCommand {
 			                      `draft` path, `title`, `repo`, `labels`, `assignees`,
 			                      `parent` and `blocked_by` (each a `draft` path or an
 			                      `issue` URL), `filed` when it already was,
-			                      `attachments`, `placeholders`, and `body_file`.
+			                      `attachments`, `placeholders`, and `body_file`. A
+			                      filed issue also has `current_title` and
+			                      `current_body_file`, from GitHub, and `changed`,
+			                      which says whether the draft's title or body
+			                      differs from them.
 			  needs_alt           The numbers of images without alt text.
 			  gh_supports_attach  Whether `gh issue create` has `--attach`, when there
 			                      are attachments.
@@ -126,6 +136,7 @@ struct Prepare: AsyncParsableCommand {
 					stageDirectory: Staging.directory(for: files[0]),
 				)
 				await IssueStaging.checkLabels(&batch, gh: gh)
+				await IssueStaging.readFiledIssues(&batch, gh: gh)
 				if batch.issues.contains(where: { !$0.attachments.isEmpty }) {
 					batch.ghSupportsAttach = await gh.supportsAttach(creating: "issue")
 				}

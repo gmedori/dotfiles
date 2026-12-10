@@ -30,9 +30,14 @@ enum DraftFile {
 			throw RuntimeError("\(file.lastPathComponent) has no title line, so its body can't be replaced.")
 		}
 
-		let cleaned = body.replacing("\r\n", with: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-		let text = lines[...title].joined(separator: "\n") + "\n\n" + cleaned + "\n"
+		let text = lines[...title].joined(separator: "\n") + "\n\n" + cleanedBody(body) + "\n"
 		try text.write(to: file, atomically: true, encoding: .utf8)
+	}
+
+	/// `body` with Unix line endings and without leading or trailing blank lines, which is how a draft
+	/// holds an issue's body. Two bodies that clean to the same text read the same on GitHub.
+	static func cleanedBody(_ body: String) -> String {
+		body.replacing("\r\n", with: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
 	}
 }
 

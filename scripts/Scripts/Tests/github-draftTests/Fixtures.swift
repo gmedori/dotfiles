@@ -58,9 +58,11 @@ extension URL {
 /// and a `no-pr` file makes `create` fail outright. `gh pr view` prints `pr-body`.
 ///
 /// With `issueScript`, `gh issue create` numbers each issue from 1 and copies its `--body-file` to
-/// `issue-<number>`, and `gh issue edit` copies it over the issue's file. Both upload attachments
-/// the same way, and `gh issue view` prints the file. A title listed in `fail-open` makes
-/// `create` fail for that issue. `gh label list` prints the `labels` file, and fails without one.
+/// `issue-<number>`, and `gh issue edit` copies it over the issue's file. Both save the `--title` as
+/// `title-<number>` and upload attachments the same way. `gh issue view` prints the title file for
+/// `.title` and the body file otherwise, and fails when the issue has none. A title listed in
+/// `fail-open` makes `create` fail for that issue, and a `fail-update` file makes `gh issue edit`
+/// fail without changing anything. `gh label list` prints the `labels` file, and fails without one.
 struct FakeGitHubCLI {
 	static let url = "https://github.com/gmedori/example/pull/7"
 	static let issuesURL = "https://github.com/gmedori/example/issues/"
@@ -108,7 +110,14 @@ struct FakeGitHubCLI {
 			if [ -f "$dir/labels" ]; then cat "$dir/labels"; exit 0; fi
 			echo "HTTP 404: Not Found" >&2; exit 1
 		fi
-		if [ "$command" = "issue view" ]; then cat "$dir/issue-${target##*/}"; exit 0; fi
+		if [ "$command" = "issue view" ]; then
+			case "$*" in
+				*.title*) cat "$dir/title-${target##*/}" && echo ;;
+				*) cat "$dir/issue-${target##*/}" ;;
+			esac
+			exit
+		fi
+		if [ "$command" = "issue edit" ] && [ -f "$dir/fail-update" ]; then echo "HTTP 403: Forbidden" >&2; exit 1; fi
 		body=""
 		attach=""
 		title=""
@@ -128,6 +137,7 @@ struct FakeGitHubCLI {
 			number="${target##*/}"
 		fi
 		cp "$body" "$dir/issue-$number"
+		if [ -n "$title" ]; then printf '%s' "$title" > "$dir/title-$number"; fi
 		status=0
 		for file in $attach; do
 			if grep -qxF "$file" "$dir/fail-$subcommand" 2>/dev/null; then status=1; continue; fi
@@ -182,6 +192,22 @@ struct FakeGitHubCLI {
 	func setLabels(_ labels: [String]) throws {
 		try (labels.joined(separator: "\n") + "\n")
 			.write(to: directory.appending(path: "labels"), atomically: true, encoding: .utf8)
+	}
+
+	/// Puts an issue with this number, title, and body on the stand-in's GitHub.
+	func setIssue(_ number: Int, title: String, body: String) throws {
+		try title.write(to: directory.appending(path: "title-\(number)"), atomically: true, encoding: .utf8)
+		try body.write(to: directory.appending(path: "issue-\(number)"), atomically: true, encoding: .utf8)
+	}
+
+	/// Makes `gh issue edit` fail without changing the issue.
+	func failToUpdate() throws {
+		try "".write(to: directory.appending(path: "fail-update"), atomically: true, encoding: .utf8)
+	}
+
+	/// The title of the issue with this number, as the stand-in last saved it.
+	func issueTitle(_ number: Int) throws -> String {
+		try String(contentsOf: directory.appending(path: "title-\(number)"), encoding: .utf8)
 	}
 
 	/// The body of the issue with this number, as the stand-in last saved it.

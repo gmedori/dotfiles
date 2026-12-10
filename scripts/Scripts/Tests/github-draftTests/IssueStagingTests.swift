@@ -250,6 +250,40 @@ struct `collecting a batch of issue drafts` {
 	}
 
 	@Test
+	func `Reads a filed draft's issue from GitHub and saves its body beside the staged one`() async throws {
+		let gh = try FakeGitHubCLI(script: FakeGitHubCLI.issueScript)
+		try gh.setIssue(40, title: "iOS: Board the Tantive", body: "Already filed.\r\n")
+		var batch = try drafts.prepare(["Board the Tantive", "Rescue Leia"])
+		await IssueStaging.readFiledIssues(&batch, gh: gh.cli)
+
+		#expect(batch.ok, "\(batch.errors)")
+		let filed = try #require(batch.issues.first { $0.filed != nil })
+		#expect(filed.currentTitle == "iOS: Board the Tantive")
+		#expect(filed.changed == false)
+		let currentBodyFile = try #require(filed.currentBodyFile)
+		#expect(URL(filePath: currentBodyFile).deletingLastPathComponent().normalizedPath
+			== URL(filePath: filed.bodyFile).deletingLastPathComponent().normalizedPath)
+		#expect(try drafts.vault.read(URL(filePath: currentBodyFile)) == "Already filed.\r\n")
+		#expect(batch.issues.filter { $0.filed == nil }.allSatisfy { $0.changed == nil && $0.currentBodyFile == nil })
+
+		try gh.setIssue(40, title: "iOS: Board the Tantive", body: "Zac added this.\n")
+		batch = try drafts.prepare(["Board the Tantive"])
+		await IssueStaging.readFiledIssues(&batch, gh: gh.cli)
+		#expect(batch.issues[0].changed == true)
+	}
+
+	@Test
+	func `Reports a filed draft whose issue can't be read`() async throws {
+		let gh = try FakeGitHubCLI(script: FakeGitHubCLI.issueScript)
+		var batch = try drafts.prepare(["Board the Tantive"])
+		await IssueStaging.readFiledIssues(&batch, gh: gh.cli)
+
+		#expect(!batch.ok)
+		#expect(batch.errors.count == 1)
+		#expect(batch.errors[0].hasPrefix("`2026-12-09 Board the Tantive`: Its issue on GitHub couldn't be read."))
+	}
+
+	@Test
 	func `Checks each issue's labels against its repo's labels`() async throws {
 		let gh = try FakeGitHubCLI(script: FakeGitHubCLI.issueScript)
 		var batch = try drafts.prepare(["Deliver the plans"])

@@ -10,6 +10,8 @@ enum IssueStaging {
 	static let labelLimit = 1000
 	/// The most characters of a draft's name that its staging folder's name keeps.
 	static let folderNameLimit = 60
+	/// The file in a filed issue's staging folder that holds the body the issue has on GitHub.
+	static let currentBodyFileName = "current.md"
 
 	/// Collects the batch that starts with `drafts`, replaces the staging folder with a fresh one, and
 	/// stages each issue's attachments and body in a folder of its own. It doesn't check labels or
@@ -123,6 +125,38 @@ enum IssueStaging {
 			for label in issue.labels where !known.contains(label.lowercased()) {
 				batch.errors
 					.append("`\(IssueBatch.name(of: URL(filePath: issue.draft)))`: `\(repo)` has no `\(label)` label.")
+			}
+		}
+		batch.ok = batch.errors.isEmpty
+	}
+
+	/// Reads the title and body of each issue in `batch` that was filed before `prepare` ran, and
+	/// saves the body in the issue's staging folder, so the change `update` would make can be shown
+	/// first. An issue that can't be read is an error, since `update` compares against it.
+	static func readFiledIssues(_ batch: inout PreparedIssueBatch, gh: GitHubCLI) async {
+		for index in batch.issues.indices {
+			let issue = batch.issues[index]
+			guard let url = issue.filed else { continue }
+
+			let name = IssueBatch.name(of: URL(filePath: issue.draft))
+			guard let title = issue.title else {
+				batch.errors.append("`\(name)`: The draft has no title line starting with `# `.")
+				continue
+			}
+
+			do {
+				let currentTitle = try await gh.issueTitle(url)
+				let currentBody = try await gh.issueBody(url)
+				let currentBodyFile = URL(filePath: issue.stageDir, directoryHint: .isDirectory)
+					.appending(path: currentBodyFileName)
+				try currentBody.write(to: currentBodyFile, atomically: true, encoding: .utf8)
+				let body = try String(contentsOf: URL(filePath: issue.bodyFile), encoding: .utf8)
+				batch.issues[index].currentTitle = currentTitle
+				batch.issues[index].currentBodyFile = currentBodyFile.path(percentEncoded: false)
+				batch.issues[index].changed = currentTitle != title
+					|| DraftFile.cleanedBody(currentBody) != DraftFile.cleanedBody(body)
+			} catch {
+				batch.errors.append("`\(name)`: Its issue on GitHub couldn't be read. \(error)")
 			}
 		}
 		batch.ok = batch.errors.isEmpty
