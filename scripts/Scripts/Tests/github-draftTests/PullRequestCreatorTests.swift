@@ -34,9 +34,9 @@ struct `opening the pull request` {
 	init() throws {
 		self.vault = try TemporaryVault()
 		self.gh = try FakeGitHubCLI()
-		try vault.write("The Honking Smith/PR Drafts/assets/Pasted image 1.png")
-		try vault.write("The Honking Smith/PR Drafts/assets/Screen Recording.mov")
-		let draftFile = try vault.write("The Honking Smith/PR Drafts/2026-11-18 db+-share-sheet.md", Self.draft)
+		try vault.write("The Honking Smith/GitHub Drafts/assets/Pasted image 1.png")
+		try vault.write("The Honking Smith/GitHub Drafts/assets/Screen Recording.mov")
+		let draftFile = try vault.write("The Honking Smith/GitHub Drafts/2026-11-18 db+-share-sheet.md", Self.draft)
 		self.stage = vault.root.appending(path: "stage", directoryHint: .isDirectory)
 		self.prepared = try Staging.prepare(draft: draftFile, altOverrides: [:], stageDirectory: stage)
 	}
@@ -123,7 +123,7 @@ struct `opening the pull request` {
 		#expect(created == CreatedPullRequest(
 			url: FakeGitHubCLI.url,
 			uploaded: 1,
-			failed: ["The Honking Smith/PR Drafts/assets/Pasted image 1.png"],
+			failed: ["The Honking Smith/GitHub Drafts/assets/Pasted image 1.png"],
 			error: nil,
 		))
 		#expect(stageExists)

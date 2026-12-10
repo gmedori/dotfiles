@@ -67,10 +67,10 @@ struct `staging a draft` {
 	init() throws {
 		self.vault = try TemporaryVault()
 		for path in [
-			"Teleport/PR Drafts/assets/Pasted image 20261118101500.png",
-			"Teleport/PR Drafts/assets/shot two.png",
-			"Teleport/PR Drafts/assets/demo clip.mov",
-			"Teleport/PR Drafts/assets/clip.webp",
+			"Teleport/GitHub Drafts/assets/Pasted image 20261118101500.png",
+			"Teleport/GitHub Drafts/assets/shot two.png",
+			"Teleport/GitHub Drafts/assets/demo clip.mov",
+			"Teleport/GitHub Drafts/assets/clip.webp",
 			"Teleport/Images/pathy.png",
 			"Other/elsewhere.png",
 			"Other/dup.png",
@@ -78,8 +78,8 @@ struct `staging a draft` {
 		] {
 			try vault.write(path)
 		}
-		self.draftFile = try vault.write("Teleport/PR Drafts/2026-11-18 ios-share-sheet.md", Self.draft)
-		self.brokenFile = try vault.write("Teleport/PR Drafts/2026-11-18 ios-broken.md", Self.broken)
+		self.draftFile = try vault.write("Teleport/GitHub Drafts/2026-11-18 ios-share-sheet.md", Self.draft)
+		self.brokenFile = try vault.write("Teleport/GitHub Drafts/2026-11-18 ios-broken.md", Self.broken)
 		self.stage = vault.root.appending(path: "stage", directoryHint: .isDirectory)
 	}
 
@@ -94,12 +94,12 @@ struct `staging a draft` {
 		#expect(prepared.ok, "\(prepared.errors)")
 		#expect(prepared.attachments.map { [$0.source, $0.staged, $0.kind.rawValue] } == [
 			[
-				"Teleport/PR Drafts/assets/Pasted image 20261118101500.png",
+				"Teleport/GitHub Drafts/assets/Pasted image 20261118101500.png",
 				"./01-pasted-image-20261118101500.png",
 				"image",
 			],
-			["Teleport/PR Drafts/assets/shot two.png", "./02-shot-two.png", "image"],
-			["Teleport/PR Drafts/assets/demo clip.mov", "./03-demo-clip.mov", "video"],
+			["Teleport/GitHub Drafts/assets/shot two.png", "./02-shot-two.png", "image"],
+			["Teleport/GitHub Drafts/assets/demo clip.mov", "./03-demo-clip.mov", "video"],
 			["Teleport/Images/pathy.png", "./04-pathy.png", "image"],
 			["Other/elsewhere.png", "./05-elsewhere.png", "image"],
 		])
