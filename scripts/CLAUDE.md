@@ -24,9 +24,11 @@ tells the work Mac from personal Macs by MDM enrollment, and
 `$HOME/dotfiles/agent-github/activate.sh` relies on its exit codes, so keep them
 as documented in its help. `github-draft` opens a pull request from a PR draft in
 the vault, or files a batch of issues from issue drafts, uploading their images
-and videos with `gh pr create --attach` or `gh issue create --attach`. The
-vault's submit-pr and submit-issue skills read the JSON it prints, as its help
-says, so keep them in step. `table` draws tab-separated rows from standard input with
+and videos with `gh pr create --attach` or `gh issue create --attach`. Its
+`update` subcommand edits filed issues from their drafts with
+`gh issue edit --attach`. The vault's submit-pr, submit-issue, and
+shutdown-routine skills read the JSON it prints, as its help says, so keep them
+in step. `table` draws tab-separated rows from standard input with
 box-drawing characters, and the vault's commit skill uses it to show each
 commit's files. `rip` lists the titles on the disc in lucario's drive, rips
 movies and TV episodes into the Jellyfin library on Gyarados with the
