@@ -9,7 +9,7 @@ final class TemporaryVault {
 	init() throws {
 		self.root = FileManager.default
 			.temporaryDirectory
-			.appending(path: "pr-draft-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
+			.appending(path: "github-draft-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
 			.resolvingSymlinksInPath()
 		try FileManager.default.createDirectory(
 			at: root.appending(path: ".obsidian"),
@@ -97,7 +97,7 @@ struct FakeGitHubCLI {
 	init() throws {
 		self.directory = FileManager.default
 			.temporaryDirectory
-			.appending(path: "pr-draft-fake-gh-\(UUID().uuidString)", directoryHint: .isDirectory)
+			.appending(path: "github-draft-fake-gh-\(UUID().uuidString)", directoryHint: .isDirectory)
 			.resolvingSymlinksInPath()
 		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 		let script = directory.appending(path: "gh")

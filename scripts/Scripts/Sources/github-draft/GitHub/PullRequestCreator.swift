@@ -25,7 +25,7 @@ struct PullRequestCreator {
 			let title = prepared.title
 		else {
 			throw RuntimeError(
-				"The draft has no title or is missing frontmatter, so there's no pull request to open. Fix the draft and run `pr-draft prepare` again."
+				"The draft has no title or is missing frontmatter, so there's no pull request to open. Fix the draft and run `github-draft prepare` again."
 			)
 		}
 

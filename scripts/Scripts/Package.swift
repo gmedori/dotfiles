@@ -21,7 +21,7 @@ let package = Package(
 		.executable(name: "tp", targets: ["tp"]),
 		.executable(name: "ths", targets: ["ths"]),
 		.executable(name: "is-work-mac", targets: ["is-work-mac"]),
-		.executable(name: "pr-draft", targets: ["pr-draft"]),
+		.executable(name: "github-draft", targets: ["github-draft"]),
 		.executable(name: "table", targets: ["table"]),
 		.executable(name: "rip", targets: ["rip"]),
 	],
@@ -114,7 +114,7 @@ let package = Package(
 			swiftSettings: swiftSettings,
 		),
 		.executableTarget(
-			name: "pr-draft",
+			name: "github-draft",
 			dependencies: [
 				.product(name: "ArgumentParser", package: "swift-argument-parser"),
 				"CommandKit",
@@ -154,8 +154,8 @@ let package = Package(
 			swiftSettings: swiftSettings,
 		),
 		.testTarget(
-			name: "pr-draftTests",
-			dependencies: ["pr-draft", "CommandKit"],
+			name: "github-draftTests",
+			dependencies: ["github-draft", "CommandKit"],
 			swiftSettings: swiftSettings,
 		),
 		.testTarget(

@@ -2,7 +2,7 @@ import CommandKit
 import Foundation
 import System
 import Testing
-@testable import pr_draft
+@testable import github_draft
 
 struct `opening the pull request` {
 	static let draft = """

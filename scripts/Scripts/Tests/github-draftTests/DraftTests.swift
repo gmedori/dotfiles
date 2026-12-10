@@ -1,5 +1,5 @@
 import Testing
-@testable import pr_draft
+@testable import github_draft
 
 struct `draft parsing` {
 	@Test

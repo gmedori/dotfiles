@@ -1,9 +1,9 @@
 import ArgumentParser
 
 @main
-struct PRDraft: AsyncParsableCommand {
+struct GitHubDraft: AsyncParsableCommand {
 	static let configuration = CommandConfiguration(
-		commandName: "pr-draft",
+		commandName: "github-draft",
 		abstract: "Opens a pull request from a PR draft in the vault, with its images and videos.",
 		discussion: """
 			A draft is a Markdown note with `repo`, `branch`, and `base` in its

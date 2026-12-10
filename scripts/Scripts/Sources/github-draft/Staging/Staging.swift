@@ -19,7 +19,7 @@ enum Staging {
 		let name = BodyRewriter.slug(draft.deletingPathExtension().lastPathComponent, limit: 80)
 		return FileManager.default
 			.temporaryDirectory
-			.appending(path: "pr-draft", directoryHint: .isDirectory)
+			.appending(path: "github-draft", directoryHint: .isDirectory)
 			.appending(path: name, directoryHint: .isDirectory)
 	}
 
@@ -114,7 +114,7 @@ enum Staging {
 		let file = stageDirectory.appending(path: manifestFileName)
 		guard let data = FileManager.default.contents(atPath: file.path(percentEncoded: false)) else {
 			throw RuntimeError(
-				"There's no \(manifestFileName) in \(stageDirectory.path(percentEncoded: false)). Run `pr-draft prepare` first."
+				"There's no \(manifestFileName) in \(stageDirectory.path(percentEncoded: false)). Run `github-draft prepare` first."
 			)
 		}
 

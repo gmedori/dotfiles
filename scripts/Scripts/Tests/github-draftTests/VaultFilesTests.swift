@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import pr_draft
+@testable import github_draft
 
 struct `vault link resolution` {
 	let vault: TemporaryVault
