@@ -68,3 +68,8 @@
 	gpgsign = false
 [gpg]
 	format = ssh
+
+# Removes the machine state Pi writes into its settings.json, so commits only include the settings.
+[filter "pi-settings"]
+	clean = jq --indent 2 'del(.lastChangelogVersion, .extensionChangelogVersions, .radiusIntroShown, .deviceId, .trackingId)'
+	required = true
