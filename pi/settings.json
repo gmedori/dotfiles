@@ -1,0 +1,13 @@
+{
+  "extensions": [
+    "+builtin:mcp"
+  ],
+  "defaultProvider": "anthropic",
+  "defaultModel": "claude-opus-5-5",
+  "defaultThinkingLevel": "xhigh",
+  "hideThinkingBlock": true,
+  "fullscreenWheelScrollLines": 4,
+  "packages": [
+    "git:github.com/nicobailon/visual-explainer"
+  ]
+}

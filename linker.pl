@@ -28,6 +28,7 @@ my @fileList = (
     ["$HOME/gooseOS/AGENTS.md", "$HOME/.pi/agent/AGENTS.md"],
     ["$HOME/gooseOS/Pi Extensions", "$HOME/.pi/agent/extensions"],
     ["$HOME/gooseOS/Skills", "$HOME/.pi/agent/skills"],
+    ["$directory/pi/settings.json", "$HOME/.pi/agent/settings.json"],
 	# ["$directory/zed/settings.json", "$HOME/.config/zed/settings.json"],
 	# ["$directory/zed/keymap.json", "$HOME/.config/zed/keymap.json"],
 	["$directory/ghostty", "$HOME/.config/ghostty"],
