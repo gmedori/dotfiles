@@ -195,6 +195,15 @@ let package = Package(
 			swiftSettings: swiftSettings,
 		),
 		.testTarget(
+			name: "VideoShrinkingTests",
+			dependencies: [
+				"CommandKit",
+				"VideoShrinking",
+				.product(name: "CustomDump", package: "swift-custom-dump"),
+			],
+			swiftSettings: swiftSettings,
+		),
+		.testTarget(
 			name: "CommandKitTests",
 			dependencies: ["CommandKit"],
 			swiftSettings: swiftSettings,
