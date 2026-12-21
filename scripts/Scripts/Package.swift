@@ -24,6 +24,7 @@ let package = Package(
 		.executable(name: "github-draft", targets: ["github-draft"]),
 		.executable(name: "table", targets: ["table"]),
 		.executable(name: "rip", targets: ["rip"]),
+		.executable(name: "shrink", targets: ["shrink"]),
 	],
 	dependencies: [
 		.package(url: "https://github.com/apple/swift-argument-parser", from: "1.3.0"),
@@ -144,6 +145,15 @@ let package = Package(
 			dependencies: ["CommandKit"],
 			swiftSettings: swiftSettings,
 		),
+		.executableTarget(
+			name: "shrink",
+			dependencies: [
+				.product(name: "ArgumentParser", package: "swift-argument-parser"),
+				"CommandKit",
+				"VideoShrinking",
+			],
+			swiftSettings: swiftSettings,
+		),
 		.testTarget(
 			name: "tpTests",
 			dependencies: ["tp"],
@@ -192,6 +202,15 @@ let package = Package(
 				.product(name: "CustomDump", package: "swift-custom-dump"),
 			],
 			resources: [.copy("Fixtures")],
+			swiftSettings: swiftSettings,
+		),
+		.testTarget(
+			name: "shrinkTests",
+			dependencies: [
+				.product(name: "ArgumentParser", package: "swift-argument-parser"),
+				"shrink",
+				.product(name: "CustomDump", package: "swift-custom-dump"),
+			],
 			swiftSettings: swiftSettings,
 		),
 		.testTarget(
