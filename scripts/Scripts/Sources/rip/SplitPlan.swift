@@ -1,6 +1,7 @@
 import ChapterSplitting
 import CommandKit
 import Foundation
+import VideoShrinking
 
 /// The title `rip tv` splits into episodes at its chapters, and where each episode goes in the library.
 struct SplitPlan: Hashable, Sendable {

@@ -24,6 +24,7 @@ let package = Package(
 		.executable(name: "github-draft", targets: ["github-draft"]),
 		.executable(name: "table", targets: ["table"]),
 		.executable(name: "rip", targets: ["rip"]),
+		.executable(name: "shrink", targets: ["shrink"]),
 	],
 	dependencies: [
 		.package(url: "https://github.com/apple/swift-argument-parser", from: "1.3.0"),
@@ -135,6 +136,21 @@ let package = Package(
 				.product(name: "ArgumentParser", package: "swift-argument-parser"),
 				"ChapterSplitting",
 				"CommandKit",
+				"VideoShrinking",
+			],
+			swiftSettings: swiftSettings,
+		),
+		.target(
+			name: "VideoShrinking",
+			dependencies: ["CommandKit"],
+			swiftSettings: swiftSettings,
+		),
+		.executableTarget(
+			name: "shrink",
+			dependencies: [
+				.product(name: "ArgumentParser", package: "swift-argument-parser"),
+				"CommandKit",
+				"VideoShrinking",
 			],
 			swiftSettings: swiftSettings,
 		),
@@ -182,9 +198,28 @@ let package = Package(
 				"rip",
 				"ChapterSplitting",
 				"CommandKit",
+				"VideoShrinking",
 				.product(name: "CustomDump", package: "swift-custom-dump"),
 			],
 			resources: [.copy("Fixtures")],
+			swiftSettings: swiftSettings,
+		),
+		.testTarget(
+			name: "shrinkTests",
+			dependencies: [
+				.product(name: "ArgumentParser", package: "swift-argument-parser"),
+				"shrink",
+				.product(name: "CustomDump", package: "swift-custom-dump"),
+			],
+			swiftSettings: swiftSettings,
+		),
+		.testTarget(
+			name: "VideoShrinkingTests",
+			dependencies: [
+				"CommandKit",
+				"VideoShrinking",
+				.product(name: "CustomDump", package: "swift-custom-dump"),
+			],
 			swiftSettings: swiftSettings,
 		),
 		.testTarget(

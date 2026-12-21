@@ -14,11 +14,12 @@ is organized as two sibling SwiftPM packages:
   run other commands, either raw through `Subprocess` or through a wrapper like
   `GitHubCLI` for `gh`. Its `ChapterSplitting` library target splits one long
   title into episodes at its chapters with `mkvmerge` and names the files, for
-  `chapter-splitter` and `rip`.
+  `chapter-splitter` and `rip`. Its `VideoShrinking` library target makes
+  compressed copies of videos with `ffmpeg`, for `shrink` and `rip`.
 
 `Scripts` currently builds `iosd`, `chapter-splitter`, `github-permalink`,
-`notify`, `pr-watch`, `tp`, `ths`, `is-work-mac`, `github-draft`, `table`, and
-`rip`. `ths` publishes The Honking Smith blog posts from the Obsidian vault to
+`notify`, `pr-watch`, `tp`, `ths`, `is-work-mac`, `github-draft`, `table`,
+`rip`, and `shrink`. `ths` publishes The Honking Smith blog posts from the Obsidian vault to
 the website repo. Its post states are documented on `PostState`. `is-work-mac`
 tells the work Mac from personal Macs by MDM enrollment, and
 `$HOME/dotfiles/agent-github/activate.sh` relies on its exit codes, so keep them
@@ -32,7 +33,13 @@ in step. `table` draws tab-separated rows from standard input with
 box-drawing characters, and the vault's commit skill uses it to show each
 commit's files. `rip` lists the titles on the disc in lucario's drive, rips
 movies and TV episodes into the Jellyfin library on Gyarados with the
-`makemkvcon` inside MakeMKV's app, and ejects the disc.
+`makemkvcon` inside MakeMKV's app, and ejects the disc. `shrink` makes a
+compressed copy of a movie or episode beside the original, and `rip --shrink`
+does the same after a rip. It leaves out commentary and audio description, which
+discs rarely label, by transcribing each track with the Speech framework and
+comparing it with the main track, and it asks the Foundation Models framework
+about unclear ones. The cutoffs are in `TranscriptComparison`. Both frameworks
+need macOS 26, so on an older system `shrink` asks which tracks to keep.
 
 There is no root `Package.swift`. Run SwiftPM commands against the relevant
 package directory.
@@ -55,7 +62,11 @@ package directory.
   `ChapterSplittingTests` covers the chapters a split starts episodes at and
   the names it gives them, `ripTests` covers how `rip` reads `makemkvcon`'s
   output, saved from real discs, and how `rip movie` and `rip tv` rip and file
-  a disc's titles, against stand-ins for `makemkvcon` and `mkvmerge`, and
+  a disc's titles, against stand-ins for `makemkvcon` and `mkvmerge`,
+  `VideoShrinkingTests` covers which tracks a compressed copy keeps and how the
+  copy is made and filed, against stand-ins for `ffmpeg`, `ffprobe`, and
+  `mkvpropedit` and made-up transcripts, `shrinkTests` covers the arguments of
+  `shrink`, and
   `CommandKitTests` covers `GitHubCLI`. Run them with `mise exec -- swift test --package-path Scripts`.
   `EscapeTests` covers `Escape`'s colored text and loading loops, and runs
   with `mise exec -- swift test --package-path Escape`.

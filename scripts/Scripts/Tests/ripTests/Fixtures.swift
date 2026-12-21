@@ -2,6 +2,7 @@ import CommandKit
 import Foundation
 import System
 import Testing
+import VideoShrinking
 @testable import rip
 
 /// A `makemkvcon` that records its arguments. For `info`, it prints set output and exits with a set status. For

@@ -2,6 +2,7 @@ import ChapterSplitting
 import CustomDump
 import Foundation
 import Testing
+import VideoShrinking
 @testable import rip
 
 struct `Recorded TV disc info` {

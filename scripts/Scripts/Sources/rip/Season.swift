@@ -1,6 +1,7 @@
 import ChapterSplitting
 import CommandKit
 import Foundation
+import VideoShrinking
 
 /// A season of a TV show, which `rip tv` files episodes into.
 struct Season: Hashable, Sendable {
