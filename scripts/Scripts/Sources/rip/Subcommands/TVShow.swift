@@ -78,6 +78,9 @@ struct TVShow: AsyncParsableCommand {
 	@Option(help: "The number of episodes to split the title into")
 	var splitCount: UInt?
 
+	@Flag(help: "Make a compressed copy of each episode once they're filed, as `shrink` does.")
+	var shrink = false
+
 	@Option(help: "The library's folder, which holds TV Shows and Inbox")
 	var library = Library.gyaradosRoot
 
@@ -120,9 +123,11 @@ struct TVShow: AsyncParsableCommand {
 	}
 
 	func run() async throws {
+		let library = Library(root: URL(filePath: library, directoryHint: .isDirectory))
 		let ripper = Ripper(
 			makeMKV: MakeMKV(),
-			library: Library(root: URL(filePath: library, directoryHint: .isDirectory)),
+			library: library,
+			shrinker: shrink ? VideoShrinker(library: library) : nil,
 		)
 		let season = try Season(show: show, number: season, name: seasonName)
 		try await ripper.rip(

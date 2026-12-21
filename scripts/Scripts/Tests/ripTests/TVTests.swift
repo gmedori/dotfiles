@@ -1,5 +1,6 @@
 import ArgumentParser
 import ChapterSplitting
+import CommandKit
 import CustomDump
 import Foundation
 import Testing
@@ -192,6 +193,19 @@ struct `TV ripper` {
 		]
 		try expectNoDifference(library.contents(), expected)
 		#expect(try makemkvcon.drutilCalls() == ["status", "eject"])
+	}
+
+	@Test
+	func `keeps the episodes and says how to try again when their compressed copies fail`() async throws {
+		var ripper = ripper
+		// The stand-in's rips are empty files, so there's no video in them to compress.
+		ripper.shrinker = VideoShrinker(library: library.library)
+		let season = try Season(show: "Pokemon", number: 4)
+		let error = try await #require(throws: RuntimeError.self) {
+			try await ripper.rip(episodesOf: season, firstEpisode: 9, from: .titles([1, 2, 3]))
+		}
+		#expect(error.description.hasSuffix(#"  shrink "Pokemon" --season 4 --episodes 9-11"#))
+		#expect(try library.contents().contains("TV Shows/Pokemon/Season 04/Pokemon - S04E11.mkv"))
 	}
 
 	@Test

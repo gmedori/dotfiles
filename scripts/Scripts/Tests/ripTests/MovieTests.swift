@@ -1,3 +1,4 @@
+import CommandKit
 import CustomDump
 import Foundation
 import Testing
@@ -161,6 +162,19 @@ struct `Movie ripper` {
 			"-r --minlength=120 --progress=-same mkv disc:0 5 \(inbox)",
 		]
 		expectNoDifference(rips, expectedRips)
+		#expect(try makemkvcon.drutilCalls() == ["status", "eject"])
+	}
+
+	@Test
+	func `keeps the rip and says how to try again when its compressed copy fails`() async throws {
+		var ripper = ripper
+		// The stand-in's rip is an empty file, so there's no video in it to compress.
+		ripper.shrinker = VideoShrinker(library: library.library)
+		let error = try await #require(throws: RuntimeError.self) {
+			try await ripper.rip(movie: "Trolls (2016)", featureNumber: nil, extras: [])
+		}
+		#expect(error.description.hasSuffix(#"  shrink "Trolls (2016)""#))
+		#expect(try library.contents().contains("Movies/Trolls (2016)/Trolls (2016).mkv"))
 		#expect(try makemkvcon.drutilCalls() == ["status", "eject"])
 	}
 

@@ -8,7 +8,7 @@ extension Ripper {
 	/// folder. `source` says where on the disc the episodes are. Throws when the disc's episodes don't number
 	/// `expectedEpisodeCount`, when it isn't `nil`. Nothing is ripped when a file is already where one of the
 	/// episodes would go, or when the user turns down a split proposed from a title's segments. The disc is ejected
-	/// once the episodes are filed.
+	/// once the episodes are filed, and then each episode gets a compressed copy when the ripper has a shrinker.
 	func rip(
 		episodesOf season: Season,
 		firstEpisode: UInt,
@@ -72,6 +72,11 @@ extension Ripper {
 				try Self.checkEpisodeCount(plan.files.count, expected: expectedEpisodeCount)
 				try await rip(plan.files, from: disc, into: plan.folder)
 				await ejectDisc()
+				try await shrinkCopies(
+					of: plan.files.map { plan.folder.appending(path: $0.fileName, directoryHint: .notDirectory) },
+					season: season,
+					firstEpisode: firstEpisode,
+				)
 			case let .split(titleNumber, split):
 				let plan = try SplitPlan(
 					season: season,
@@ -84,6 +89,7 @@ extension Ripper {
 				try Self.checkEpisodeCount(plan.episodeFiles.count, expected: expectedEpisodeCount)
 				try await rip(plan, from: disc)
 				await ejectDisc()
+				try await shrinkCopies(of: destinations(of: plan), season: season, firstEpisode: firstEpisode)
 			case let .segments(titleNumber):
 				let plan = try SplitPlan(
 					season: season,
@@ -102,6 +108,7 @@ extension Ripper {
 
 				try await rip(plan, from: disc)
 				await ejectDisc()
+				try await shrinkCopies(of: destinations(of: plan), season: season, firstEpisode: firstEpisode)
 			case .automatic:
 				let segmentEpisodeCount = disc.longestTitle.map { SplitPlan.episodeChapters(in: $0).count } ?? 0
 				try await rip(
@@ -112,6 +119,16 @@ extension Ripper {
 					expectedEpisodeCount: expectedEpisodeCount,
 				)
 		}
+	}
+
+	/// Makes compressed copies of `files`, the episodes of `season` numbered from `firstEpisode`, when `rip` was asked
+	/// for them.
+	private func shrinkCopies(of files: [URL], season: Season, firstEpisode: UInt) async throws {
+		let lastEpisode = firstEpisode + UInt(files.count) - 1
+		try await shrinkCopies(
+			of: files,
+			retryArguments: "\"\(season.show)\" --season \(season.number) --episodes \(firstEpisode)-\(lastEpisode)",
+		)
 	}
 
 	/// Rips the title `plan` splits, splits the title into episodes at the plan's chapters, and files the episodes

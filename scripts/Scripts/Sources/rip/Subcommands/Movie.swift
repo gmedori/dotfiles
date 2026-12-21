@@ -34,13 +34,18 @@ struct Movie: AsyncParsableCommand {
 	)
 	var extras: [Extra] = []
 
+	@Flag(help: "Make a compressed copy of the feature once it's filed, as `shrink` does.")
+	var shrink = false
+
 	@Option(help: "The library's folder, which holds Movies and Inbox")
 	var library = Library.gyaradosRoot
 
 	func run() async throws {
+		let library = Library(root: URL(filePath: library, directoryHint: .isDirectory))
 		let ripper = Ripper(
 			makeMKV: MakeMKV(),
-			library: Library(root: URL(filePath: library, directoryHint: .isDirectory)),
+			library: library,
+			shrinker: shrink ? VideoShrinker(library: library) : nil,
 		)
 		try await ripper.rip(movie: name, featureNumber: title, extras: extras)
 	}

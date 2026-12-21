@@ -14,6 +14,9 @@ struct Ripper: Sendable {
 	/// The mkvmerge that splits a title into episodes.
 	var mkvMerge = MKVMerge()
 
+	/// What makes a compressed copy of each video once it's filed, or `nil` to make none.
+	var shrinker: VideoShrinker? = nil
+
 	/// Asks the user a question and returns whether the user agreed, on the terminal unless a test passes another
 	/// way to answer.
 	var confirm: @Sendable (_ question: String) -> Bool = Ripper.askOnTerminal
@@ -98,6 +101,25 @@ struct Ripper: Sendable {
 			print("⏏️ Ejected the disc.")
 		} catch {
 			print("⚠️ Couldn't eject the disc. \(error)".colorized(foreground: .yellow))
+		}
+	}
+
+	/// Makes compressed copies of `files`, which are rips that are already filed, when `rip` was asked for them.
+	/// `retryArguments` are the arguments for `shrink` that make the same copies. When a copy fails, this throws with
+	/// that command, and the rips stay filed.
+	func shrinkCopies(of files: [URL], retryArguments: String) async throws {
+		guard let shrinker else { return }
+
+		do {
+			try await shrinker.shrink(files)
+		} catch {
+			throw RuntimeError(
+				"""
+				\(error)
+				The rip is filed. To try the compressed copies again, run:
+				  shrink \(retryArguments)
+				"""
+			)
 		}
 	}
 
