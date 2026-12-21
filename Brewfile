@@ -30,6 +30,11 @@ brew "sd"
 brew "fd"
 brew "bat"
 
+# Video
+# rip uses mkvmerge from mkvtoolnix, and shrink uses all of these
+brew "ffmpeg"
+brew "mkvtoolnix"
+
 # Services
 brew "gh"
 
