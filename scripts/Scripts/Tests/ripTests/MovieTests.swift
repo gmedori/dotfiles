@@ -1,6 +1,7 @@
 import CustomDump
 import Foundation
 import Testing
+import VideoShrinking
 @testable import rip
 
 struct `Recorded disc info` {

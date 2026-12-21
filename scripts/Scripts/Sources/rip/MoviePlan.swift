@@ -1,5 +1,6 @@
 import CommandKit
 import Foundation
+import VideoShrinking
 
 /// The titles `rip movie` rips from a disc, and where each one goes in the library.
 struct MoviePlan: Hashable, Sendable {

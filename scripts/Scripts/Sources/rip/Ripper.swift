@@ -1,6 +1,7 @@
 import CommandKit
 import Darwin
 import Foundation
+import VideoShrinking
 
 /// Rips titles from the disc into the library's inbox, then files them in the library.
 struct Ripper: Sendable {

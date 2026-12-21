@@ -3,6 +3,7 @@ import ChapterSplitting
 import CustomDump
 import Foundation
 import Testing
+import VideoShrinking
 @testable import rip
 
 /// A Pokemon DVD with every episode in one long title, then each episode in its own title.

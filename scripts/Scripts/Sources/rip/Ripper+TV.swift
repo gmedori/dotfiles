@@ -1,6 +1,7 @@
 import ChapterSplitting
 import CommandKit
 import Foundation
+import VideoShrinking
 
 extension Ripper {
 	/// Rips the episodes of `season` from the disc, numbered from `firstEpisode`, and files them in the season's

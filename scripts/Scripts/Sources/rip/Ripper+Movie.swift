@@ -1,3 +1,5 @@
+import VideoShrinking
+
 extension Ripper {
 	/// Rips the movie `name`, written as `Title (Year)`, and files it in the movie's folder. The feature is title
 	/// `featureNumber`, or the longest title when it's `nil`, and each of `extras` is ripped beside it. Nothing is

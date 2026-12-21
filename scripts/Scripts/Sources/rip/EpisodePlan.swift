@@ -1,6 +1,7 @@
 import ChapterSplitting
 import CommandKit
 import Foundation
+import VideoShrinking
 
 /// The titles `rip tv` rips from a disc that has each episode in its own title, and where each one goes in the
 /// library.

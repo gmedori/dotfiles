@@ -1,6 +1,7 @@
 import ArgumentParser
 import ChapterSplitting
 import Foundation
+import VideoShrinking
 
 /// Rips a TV disc's episodes and files them in the season's folder in the library.
 struct TVShow: AsyncParsableCommand {

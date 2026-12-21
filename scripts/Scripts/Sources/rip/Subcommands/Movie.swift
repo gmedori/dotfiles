@@ -1,5 +1,6 @@
 import ArgumentParser
 import Foundation
+import VideoShrinking
 
 /// Rips a movie's feature, and any extras named, and files them in the movie's folder in the library.
 struct Movie: AsyncParsableCommand {

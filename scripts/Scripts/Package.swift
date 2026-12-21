@@ -135,7 +135,13 @@ let package = Package(
 				.product(name: "ArgumentParser", package: "swift-argument-parser"),
 				"ChapterSplitting",
 				"CommandKit",
+				"VideoShrinking",
 			],
+			swiftSettings: swiftSettings,
+		),
+		.target(
+			name: "VideoShrinking",
+			dependencies: ["CommandKit"],
 			swiftSettings: swiftSettings,
 		),
 		.testTarget(
@@ -182,6 +188,7 @@ let package = Package(
 				"rip",
 				"ChapterSplitting",
 				"CommandKit",
+				"VideoShrinking",
 				.product(name: "CustomDump", package: "swift-custom-dump"),
 			],
 			resources: [.copy("Fixtures")],
